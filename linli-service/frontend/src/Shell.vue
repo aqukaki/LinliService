@@ -1,0 +1,129 @@
+<script setup>
+import SeniorMode from './SeniorMode.vue'
+import { useAuth, roles, send, success, warn, home } from './api'
+import { useRouter, useRoute } from 'vue-router'
+import { ref, computed } from 'vue'
+import { LogOut, UserRound } from 'lucide-vue-next'
+import {
+  House,
+  Users,
+  Contact,
+  ChartColumn,
+  Layers,
+  ScrollText,
+  ClipboardList,
+  HeartHandshake,
+  Newspaper,
+  CalendarDays,
+  Package,
+} from 'lucide-vue-next'
+import Admin from './Admin.vue'
+import Statistics from './Statistics.vue'
+import Work from './Work.vue'
+import Dashboard from './Dashboard.vue'
+import './layout.css'
+const auth = useAuth(),
+  router = useRouter(),
+  u = auth.user,
+  route = useRoute()
+const phone = ref(u.phone),
+  oldPassword = ref(''),
+  newPassword = ref('')
+const navs = {
+  ADMIN: [
+    ['/a', '统计', ChartColumn],
+    ['/a/users', '账号', Users],
+    ['/a/catalog', '基础数据', Layers],
+    ['/a/events', '日志', ScrollText],
+  ],
+  STAFF: [
+    ['/s', '工作台', House],
+    ['/s/tasks', '事项办理', ClipboardList],
+    ['/s/notices', '公告', Newspaper],
+    ['/s/activities', '活动', CalendarDays],
+    ['/s/items', '物品', Package],
+  ],
+  RESIDENT: [
+    ['/r', '首页', House],
+    ['/r/neighbors', '邻里', HeartHandshake],
+    ['/r/mine', '我的事项', ClipboardList],
+    ['/profile', '我的', Contact],
+  ],
+}
+const nav = computed(() => navs[u.role])
+const section = computed(() => route.path.split('/')[2] || '')
+async function logout() {
+  try {
+    await auth.logout()
+    await router.replace('/login')
+  } catch (e) {
+    warn(e.message)
+  }
+}
+async function save() {
+  try {
+    auth.user = await send('/me', { phone: phone.value, version: auth.user.version }, 'PATCH')
+    success('联系电话已更新')
+  } catch (e) {
+    warn(e.message)
+  }
+}
+async function password() {
+  try {
+    await send('/me/password', { oldPassword: oldPassword.value, newPassword: newPassword.value })
+    auth.user = null
+    success('密码已更新，请重新登录')
+    await router.replace('/login')
+  } catch (e) {
+    warn(e.message)
+  }
+}
+</script>
+<template>
+  <header>
+    <div class="wrap bar">
+      <RouterLink class="brand" :to="home[u.role]"><img src="/logo.svg?v=sky" alt="" />邻里通</RouterLink>
+      <nav aria-label="主导航" v-if="!u.mustChangePassword">
+        <RouterLink
+          v-for="[path, text, icon] of nav"
+          :to="path"
+          :class="{
+            active: route.path === path || (path !== home[u.role] && route.path.startsWith(path + '/')),
+          }"
+          ><component :is="icon" />{{ text }}</RouterLink
+        >
+      </nav>
+      <SeniorMode />
+      <RouterLink to="/profile" class="identity"><UserRound /><span>{{ u.name }}</span></RouterLink>
+      <button class="plain" @click="logout" aria-label="退出登录" title="退出登录"><LogOut /></button>
+    </div>
+  </header>
+  <main class="wrap content">
+    <section v-if="['/profile', '/password'].includes($route.path)" class="panel narrow">
+      <h2>{{ u.mustChangePassword ? '请修改初始密码' : '个人资料' }}</h2>
+      <p>{{ u.name }} · {{ roles[u.role] }}　{{ u.buildingName }} {{ u.roomNo }}</p>
+      <form v-if="!u.mustChangePassword" @submit.prevent="save">
+        <label>联系电话<input v-model="phone" type="tel" pattern="1[0-9]{10}" required /></label
+        ><button>保存电话</button>
+      </form>
+      <form @submit.prevent="password">
+        <label
+          >原密码<input type="password" required v-model="oldPassword" autocomplete="current-password"
+        /></label>
+        <label
+          >新密码<input
+            type="password"
+            required
+            minlength="8"
+            v-model="newPassword"
+            autocomplete="new-password"
+        /></label>
+        <button class="primary">修改密码</button>
+      </form>
+    </section>
+    <Admin v-else-if="u.role === 'ADMIN' && section" :key="route.path" />
+    <Statistics v-else-if="u.role === 'ADMIN'" />
+    <Work v-else-if="section" :key="$route.fullPath" />
+    <Dashboard v-else />
+  </main>
+</template>
