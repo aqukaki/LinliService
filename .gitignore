@@ -1,0 +1,11 @@
+# Local reference materials and editor settings
+/*.docx
+/*.pdf
+/*.code-workspace
+/.vscode/
+/.idea/
+/.local/
+.env*
+*.log
+Thumbs.db
+.DS_Store
