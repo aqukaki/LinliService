@@ -1,0 +1,21 @@
+import { test, expect } from '@playwright/test'
+import { login, button } from './util.js'
+test('基础数据增改与停用限制', async ({ page: p }) => {
+  await login(p, 'admin')
+  await p.getByText('基础数据').click()
+  await button(p, '新增楼栋').click()
+  await p.getByLabel('编码').fill('C')
+  await p.getByLabel('楼栋名称').fill('3 栋')
+  await button(p, '确认').click()
+  await expect(p.locator('.listing')).toContainText('3 栋')
+  await p.locator('.line').filter({ hasText: '1 栋' }).getByText('停用').click()
+  await button(p, '确认').click()
+  await expect(p.locator('.error')).toContainText('关联')
+  await button(p, '关闭').click()
+  await p.getByText('房屋', { exact: true }).click()
+  await button(p, '新增房屋').click()
+  await p.locator('[name="buildingId"]').selectOption({ label: '3 栋' })
+  await p.getByLabel('门牌号').fill('301')
+  await button(p, '确认').click()
+  await expect(p.locator('.listing')).toContainText('301')
+})

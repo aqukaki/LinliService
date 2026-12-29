@@ -1,0 +1,26 @@
+import { test, expect } from '@playwright/test'
+import { login, button } from './util.js'
+test('注册与待核对提醒', async ({ page: p }) => {
+  await p.goto('/register')
+  await p.getByLabel('登录名').fill('new_test')
+  await p.getByLabel('密码', { exact: true }).fill('Linli@2026')
+  await p.getByLabel('姓名').fill('新居民')
+  await p.getByLabel('手机号').fill('13800000099')
+  await p.getByLabel('房屋').selectOption({ index: 0 })
+  await button(p, '提交登记').click()
+  await expect(p).toHaveURL(/login/)
+  await p.getByLabel('密码', { exact: true }).fill('Linli@2026')
+  await button(p, '登录').click()
+  await expect(p.getByRole('alert')).toContainText('等待社区核对')
+})
+test('登录及本人电话', async ({ page: p }) => {
+  await login(p, 'resident')
+  await p.getByText('周小禾', { exact: true }).first().click()
+  await p.getByLabel('联系电话').fill('13900000001')
+  await button(p, '保存电话').click()
+  await expect(p.getByText('联系电话已更新')).toBeVisible()
+  await p.reload()
+  await expect(p.getByLabel('联系电话')).toHaveValue('13900000001')
+  await button(p, '退出登录').click()
+  await expect(p).toHaveURL(/login/)
+})

@@ -1,0 +1,23 @@
+import { test, expect } from '@playwright/test'
+import { login, button } from './util.js'
+test('预览和发布公告，居民查阅', async ({ page: s, browser }) => {
+  await login(s, 'staff')
+  await s.goto('/s/notices')
+  await button(s, '新建公告').click()
+  await s.locator('[name=categoryId]').selectOption({ index: 1 })
+  await s.getByLabel('标题').fill('停水通知')
+  await s.getByLabel('公告正文').fill('本周五上午停水')
+  await button(s, '提交').click()
+  await expect(s.locator('article')).toContainText('本周五')
+  await button(s, '发布公告').click()
+  await button(s, '确认').click()
+  await expect(button(s, '撤下公告')).toBeVisible()
+  const r = await browser.newPage()
+  await login(r, 'resident')
+  await r.goto('/r/notices')
+  await r.getByLabel('搜索').fill('停水')
+  await button(r, '查询').click()
+  await r.locator('.line').filter({ hasText: '停水通知' }).getByText('查看详情').click()
+  await expect(r.locator('article')).toContainText('本周五')
+  await r.close()
+})
