@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { send, warn } from './api'
 import { uploadPhotos } from './photos'
 import { ImagePlus, X } from 'lucide-vue-next'
+import MediaImage from './MediaImage.vue'
 const props = defineProps({ path: String })
 const info = ref(),
   busy = ref(false),
@@ -74,15 +75,15 @@ function zoom(src) {
     </div>
     <div class="photo-strip" v-if="info.images.length">
       <div v-for="(r, i) in info.images" :key="r.id">
-        <button class="thumb" @click="zoom('/api/v1' + url() + '/' + r.id)">
-          <img :src="'/api/v1' + url() + '/' + r.id" :alt="'查看图片 ' + (i + 1)" />
+        <button class="thumb" @click="zoom(url() + '/' + r.id)">
+          <MediaImage :path="url() + '/' + r.id" :alt="'查看图片 ' + (i + 1)" />
         </button>
         <button class="plain" v-if="info.editable && r.mine" @click="remove(r.id)">删除图片</button>
       </div>
     </div>
     <dialog ref="preview" class="photo-preview" aria-label="图片预览">
       <button @click="preview.close()" class="plain" aria-label="关闭预览"><X /></button
-      ><img :src="large" v-if="large" alt="放大图片" />
+      ><MediaImage :path="large" v-if="large" alt="放大图片" />
     </dialog>
   </section>
 </template>

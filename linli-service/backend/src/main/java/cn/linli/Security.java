@@ -73,8 +73,11 @@ class Security {
                             HttpServletRequest req, HttpServletResponse res, FilterChain next)
                             throws ServletException, IOException {
                         req.setAttribute("trace", UUID.randomUUID().toString());
-                        String path = req.getServletPath();
-                        if (path.isEmpty()) path = req.getRequestURI();
+                        String tab = req.getHeader(TabSessions.HEADER);
+                        HttpServletRequest request =
+                                TabSessions.validKey(tab) ? TabSessions.wrap(req, tab) : req;
+                        String path = request.getServletPath();
+                        if (path.isEmpty()) path = request.getRequestURI();
                         if (!Set.of(
                                         "/api/v1/auth/csrf",
                                         "/api/v1/auth/login",
@@ -84,7 +87,7 @@ class Security {
                                         "/api/v1/auth/callback",
                                         "/api/v1/public/houses")
                                 .contains(path)) {
-                            var session = req.getSession(false);
+                            var session = request.getSession(false);
                             User u = session == null ? null : (User) session.getAttribute("user");
                             Account a = u == null ? null : accounts.selectById(u.id());
                             if (a == null
@@ -106,9 +109,9 @@ class Security {
                                 error(req, res, 403, "FORBIDDEN", "仅系统管理员可访问");
                                 return;
                             }
-                            req.setAttribute("viewer", u);
+                            request.setAttribute("viewer", u);
                         }
-                        next.doFilter(req, res);
+                        next.doFilter(request, res);
                     }
                 };
         return http.formLogin(f -> f.disable())

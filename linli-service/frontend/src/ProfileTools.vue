@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { Camera, UserRound } from 'lucide-vue-next'
 import { useAuth, send, warn, success } from './api'
+import MediaImage from './MediaImage.vue'
 const auth = useAuth(),
   picker = ref(),
   busy = ref(false),
@@ -63,11 +64,11 @@ onUnmounted(() => window.removeEventListener('focus', load))
 </script>
 <template>
   <div class="profile-photo">
-    <img
+    <MediaImage
       v-if="auth.user.avatarId"
       :key="auth.user.avatarId"
       class="user-avatar"
-      :src="'/api/v1/avatars/' + auth.user.avatarId"
+      :path="'/avatars/' + auth.user.avatarId"
       alt="我的头像"
     />
     <UserRound v-else />

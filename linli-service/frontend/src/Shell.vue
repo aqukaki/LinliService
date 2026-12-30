@@ -6,6 +6,7 @@ import Board from './Board.vue'
 import Facilities from './Facilities.vue'
 import SeniorMode from './SeniorMode.vue'
 import ProfileTools from './ProfileTools.vue'
+import MediaImage from './MediaImage.vue'
 import RecoveryCode from './RecoveryCode.vue'
 import { useAuth, roles, send, success, warn, home } from './api'
 import { useRouter, useRoute } from 'vue-router'
@@ -104,7 +105,7 @@ async function password() {
       </nav>
       <SeniorMode />
       <BellLink v-if="!u.mustChangePassword" />
-      <RouterLink to="/profile" class="identity" :aria-label="u.name + '，个人资料'"><img v-if="u.avatarId" class="user-avatar" :src="'/api/v1/avatars/'+u.avatarId" alt=""/><UserRound v-else/><span>{{ u.name }}</span></RouterLink>
+      <RouterLink to="/profile" class="identity" :aria-label="u.name + '，个人资料'"><MediaImage v-if="u.avatarId" class="user-avatar" :path="'/avatars/'+u.avatarId" alt=""/><UserRound v-else/><span>{{ u.name }}</span></RouterLink>
       <button class="plain" @click="logout" aria-label="退出登录" title="退出登录"><LogOut /></button>
     </div>
   </header>

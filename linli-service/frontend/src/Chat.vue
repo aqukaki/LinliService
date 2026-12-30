@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-vue-next'
 import { send, useAuth, dateTime, warn } from './api'
+import MediaImage from './MediaImage.vue'
 const me = useAuth().user,
   total = inject('unreadChat')
 const people = ref([]),
@@ -252,7 +253,7 @@ onUnmounted(() => {
             :class="{ chosen: peer?.id === p.id }"
             @click="open(p)"
           >
-            <img v-if="p.avatarId" class="face user-avatar" :src="'/api/v1/avatars/'+p.avatarId" alt=""/>
+            <MediaImage v-if="p.avatarId" class="face user-avatar" :path="'/avatars/'+p.avatarId" alt=""/>
             <span v-else class="face" :class="p.role">{{ p.name.slice(0, 1) }}</span>
             <span class="person-text"
               ><strong
@@ -281,7 +282,7 @@ onUnmounted(() => {
     <section v-else class="thread" :key="peer.id">
       <div class="dm-heading">
         <button @click="back" class="plain" aria-label="返回联系人"><ChevronLeft /></button>
-        <img v-if="peer.avatarId" class="face user-avatar" :src="'/api/v1/avatars/'+peer.avatarId" alt=""/>
+        <MediaImage v-if="peer.avatarId" class="face user-avatar" :path="'/avatars/'+peer.avatarId" alt=""/>
         <span v-else class="face" :class="peer.role">{{ peer.name.slice(0, 1) }}</span>
         <div>
           <h3>{{ peer.name }}</h3>
