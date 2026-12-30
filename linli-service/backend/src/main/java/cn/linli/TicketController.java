@@ -48,6 +48,26 @@ values(?,?,?,?,?,?,?,?,?,?)
     void present(Row r, User u) {
         clean(r);
         r.put("ticketNo", ("REPAIR".equals(r.str("kind")) ? "BX-" : "FK-") + r.id());
+        if ("REPAIR".equals(r.str("kind"))) {
+            boolean open = Set.of("PROCESSING", "PENDING").contains(r.str("status"));
+            var t = now();
+            r.put("overdue", open && !r.time("createdAt").plusHours(24).isAfter(t));
+            if (!r.containsKey("reminders")) {
+                Row count =
+                        db.one(
+                                "select count(*) as reminders,max(created_at) as latest from"
+                                    + " ticket_reminder where ticket_id=?",
+                                r.id());
+                r.put("reminders", count.num("reminders"));
+                r.put(
+                        "canRemind",
+                        !u.staff()
+                                && open
+                                && !r.time("createdAt").plusHours(2).isAfter(t)
+                                && (count.get("latest") == null
+                                        || !count.time("latest").plusHours(12).isAfter(t)));
+            }
+        }
         if (!u.staff()) {
             r.remove("acceptedBy");
             r.remove("finishedBy");
@@ -59,9 +79,14 @@ values(?,?,?,?,?,?,?,?,?,?)
         User u = viewer();
         var query =
                 db.query(
-                        "select id,title,kind,category_id,category_name,created_at,status,version"
-                            + " from ticket where 1=1");
+                        "select id,title,kind,category_id,category_name,created_at,status,version,"
+                            + " (select count(*) from ticket_reminder m where"
+                            + " m.ticket_id=ticket.id) as reminders from ticket where 1=1");
         if (!u.staff()) query.and("resident_id=?", u.id());
+        if ("1".equals(q.get("overdue")))
+            query.and(
+                    "kind='REPAIR' and status in ('PENDING','PROCESSING') and created_at<=?",
+                    now().minusHours(24));
         String keyword = q.getOrDefault("keyword", "").strip();
         if (keyword.matches("(BX|FK)-[0-9]+"))
             query.and(
@@ -103,6 +128,20 @@ values(?,?,?,?,?,?,?,?,?,?)
                     default -> List.of();
                 });
         return Api.ok(r);
+    }
+
+    @PostMapping("/{id}/remind")
+    @Transactional
+    Api remind(@PathVariable long id) {
+        User u = resident();
+        var r = db.lock("ticket", id);
+        r.owner("residentId", u.id());
+        present(r, u);
+        if (!r.flag("canRemind"))
+            throw new Problem(409, "REMIND_LIMIT", "提交满 2 小时可催办，之后每 12 小时可催办一次");
+        db.exec("insert into ticket_reminder(ticket_id,created_at) values(?,?)", id, now());
+        event("TICKET", id, "REMIND", r.str("status"), r.str("status"), null);
+        return detail(id);
     }
 
     @PostMapping("/{id}/{action}")

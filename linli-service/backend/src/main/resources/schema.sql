@@ -94,3 +94,92 @@ create table if not exists item_intent (
  unique(selected_item_id),unique(item_id,applicant_id),foreign key(item_id) references idle_item(id),
  foreign key(applicant_id) references sys_user(id)
 );
+
+create table if not exists notification (
+ id bigint auto_increment primary key, recipient_id bigint not null, category varchar(20) not null,
+ summary varchar(160) not null, link varchar(180) not null, read_at datetime(3),
+ created_at datetime(3) not null default current_timestamp(3),
+ foreign key(recipient_id) references sys_user(id), index idx_messages(recipient_id,read_at,id)
+);
+create table if not exists community_post (
+ id bigint auto_increment primary key, resident_id bigint not null, kind varchar(12) not null,
+ title varchar(80) not null, description varchar(1000) not null, location varchar(100) not null,
+ category varchar(30) not null, happened_at datetime(3), status varchar(20) not null default 'PENDING',
+ reason varchar(500), selected_id bigint, owner_done boolean not null default false,
+ partner_done boolean not null default false, thanks varchar(300), version int not null default 0,
+ request_id varchar(64) not null, request_digest char(64) not null, unique(resident_id,request_id),
+ created_at datetime(3) not null default current_timestamp(3),
+ foreign key(resident_id) references sys_user(id), index idx_posts(kind,status,id)
+);
+create table if not exists post_reply (
+ id bigint auto_increment primary key, post_id bigint not null, resident_id bigint not null,
+ message varchar(300) not null, status varchar(20) not null default 'PENDING',
+ created_at datetime(3) not null default current_timestamp(3), unique(post_id,resident_id),
+ foreign key(post_id) references community_post(id), foreign key(resident_id) references sys_user(id)
+);
+create table if not exists facility (
+ id bigint auto_increment primary key, name varchar(80) not null unique, location varchar(100) not null,
+ enabled boolean not null default true
+);
+create table if not exists facility_slot (
+ id bigint auto_increment primary key, facility_id bigint not null, start_at datetime(3) not null,
+ end_at datetime(3) not null, capacity int not null, enabled boolean not null default true,
+ foreign key(facility_id) references facility(id),index idx_slot(facility_id,start_at),check(capacity>0)
+);
+create table if not exists facility_booking (
+ id bigint auto_increment primary key, slot_id bigint not null, resident_id bigint not null,
+ status varchar(20) not null, created_at datetime(3) not null default current_timestamp(3),
+ unique(slot_id,resident_id), foreign key(slot_id) references facility_slot(id),
+ foreign key(resident_id) references sys_user(id)
+);
+create table if not exists attachment (
+ id bigint auto_increment primary key, target_type varchar(20) not null,target_id bigint not null,
+ author_id bigint not null, content mediumblob not null, foreign key(author_id) references sys_user(id),
+ index idx_attachment(target_type,target_id)
+);
+create table if not exists activity_checkin (
+ enrollment_id bigint primary key, staff_id bigint not null, checked_at datetime(3) not null,
+ foreign key(enrollment_id) references enrollment(id),foreign key(staff_id) references sys_user(id)
+);
+create table if not exists activity_review (
+ enrollment_id bigint primary key, score int not null, comment varchar(300),
+ foreign key(enrollment_id) references activity_checkin(enrollment_id),check(score between 1 and 5)
+);
+create table if not exists ticket_reminder (
+ id bigint auto_increment primary key,ticket_id bigint not null,created_at datetime(3) not null,
+ foreign key(ticket_id) references ticket(id),index idx_reminder(ticket_id,created_at)
+);
+
+create table if not exists direct_message (
+ id bigint auto_increment primary key, sender_id bigint not null, recipient_id bigint not null,
+ body varchar(1000) not null, request_id varchar(64) not null,
+ created_at datetime(3) not null default current_timestamp(3), read_at datetime(3),
+ foreign key(sender_id) references sys_user(id), foreign key(recipient_id) references sys_user(id),
+ check(sender_id<>recipient_id), unique(sender_id,request_id),
+ index idx_dm_pair(sender_id,recipient_id,id), index idx_dm_unread(recipient_id,read_at,sender_id)
+);
+create table if not exists profile_avatar (
+ id bigint auto_increment primary key, user_id bigint not null unique, content mediumblob not null,
+ foreign key(user_id) references sys_user(id)
+);
+create table if not exists recovery_code (
+ user_id bigint primary key, code_hash varchar(100) not null, expires_at datetime(3) not null,
+ session_version int not null, foreign key(user_id) references sys_user(id)
+);
+create table if not exists name_request (
+ id bigint auto_increment primary key, user_id bigint not null, original_name varchar(40) not null,
+ requested_name varchar(40) not null, status varchar(16) not null default 'PENDING',
+ reason varchar(300), reviewer_id bigint, reviewed_at datetime(3),
+ created_at datetime(3) not null default current_timestamp(3),
+ foreign key(user_id) references sys_user(id), foreign key(reviewer_id) references sys_user(id),
+ index idx_name_pending(status,user_id)
+);
+
+create table if not exists recovery_device (
+ user_id bigint primary key, token_hash varchar(255) not null, expires_at datetime(3) not null,
+ session_version int not null, foreign key(user_id) references sys_user(id)
+);
+create table if not exists recovery_callback (
+ user_id bigint primary key, requested_at datetime(3) not null, session_version int not null,
+ foreign key(user_id) references sys_user(id)
+);

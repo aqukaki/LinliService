@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.UUID;
 
-// Optional, fictional content for the local demonstrator. Only called on an empty demo database.
+// Fictional samples for the local demonstrator only.
 final class DemoSamples {
     private DemoSamples() {}
 
@@ -79,6 +79,53 @@ values(?,?,'书籍','自然百科图册','九成新','全套四册，适合亲�
                         UUID.randomUUID().toString());
         sampleEvent(db, "ITEM", item, neighbor, "RESIDENT", "SUBMIT", "PENDING", now);
         sampleEvent(db, "ITEM", item, staff, "STAFF", "REVIEW", "LISTED", now);
+    }
+
+    static void community(Db db) {
+        // Upgrading an existing demo never replaces business records.
+        if (db.count("select count(*) from community_post") != 0
+                || db.count("select count(*) from facility") != 0
+                || db.count(
+                                "select count(*) from sys_user where username in"
+                                    + " ('neighbor','staff','admin')")
+                        != 3) return;
+        var now = LocalDateTime.now(ZoneId.of("Asia/Shanghai"));
+        long neighbor = account(db, "neighbor"), staff = account(db, "staff");
+        String[][] samples = {
+            {"FOUND", "捡到一串钥匙", "随身物品", "北门花坛旁", "请在申请中说明钥匙数量和挂件特征，核对后在社区服务站交接。"},
+            {"HELP", "想借一把十字螺丝刀", "工具借用", "社区服务站", "给书架拧紧两颗螺丝，当天归还。"}
+        };
+        for (String[] s : samples) {
+            long id =
+                    db.insert(
+                            """
+insert into community_post(resident_id,kind,title,category,location,description,happened_at,status,version,request_id,request_digest)
+values(?,?,?,?,?,?,?,'OPEN',1,?,'demo')
+""",
+                            neighbor,
+                            s[0],
+                            s[1],
+                            s[2],
+                            s[3],
+                            s[4],
+                            s[0].equals("HELP") ? null : now.minusHours(1),
+                            UUID.randomUUID().toString());
+            sampleEvent(db, "POST", id, neighbor, "RESIDENT", "SUBMIT", "PENDING", now);
+            sampleEvent(db, "POST", id, staff, "STAFF", "APPROVE", "OPEN", now);
+        }
+        long f = db.insert("insert into facility(name,location) values('乒乓球室','社区活动中心二楼')");
+        sampleEvent(db, "FACILITY", f, account(db, "admin"), "ADMIN", "CREATE", "ACTIVE", now);
+        for (int day : new int[] {1, 2, 7, 14}) {
+            var start = now.toLocalDate().plusDays(day).atTime(15, 0);
+            long slot =
+                    db.insert(
+                            "insert into facility_slot(facility_id,start_at,end_at,capacity)"
+                                + " values(?,?,?,4)",
+                            f,
+                            start,
+                            start.plusHours(1));
+            sampleEvent(db, "SLOT", slot, staff, "STAFF", "CREATE", "ACTIVE", now);
+        }
     }
 
     private static void sampleEvent(

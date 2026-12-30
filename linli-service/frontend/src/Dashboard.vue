@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { onMounted, ref, inject } from "vue";
 import {
+  MessageCircle,
   Wrench,
   MessagesSquare,
   UserRoundPlus,
@@ -11,6 +12,7 @@ import {
   ClipboardList,
 } from "lucide-vue-next";
 import { useAuth, send, dateTime } from "./api";
+import CommunityLinks from './CommunityLinks.vue'
 import { label } from "./labels";
 const u = useAuth().user,
   staff = u.role === "STAFF";
@@ -20,6 +22,7 @@ const date = new Intl.DateTimeFormat("zh-CN", {
   weekday: "long",
   timeZone: "Asia/Shanghai",
 }).format(new Date());
+const chat=inject('unreadChat')
 const quick = [
   ["便民报修", Wrench, "repairs", "/tickets?kind=REPAIR", "提交维修需求"],
   [
@@ -107,7 +110,7 @@ onMounted(load);
   </div>
   <div class="row dashHeading">
     <h2>{{ staff ? "待办事项" : "常用服务" }}</h2>
-    <small v-if="staff">待受理与待审核</small>
+          <RouterLink class="btn chat-entry" to="/chat"><MessageCircle/>邻里私信 <span v-if="chat" :key="chat">{{chat}} 条未读</span></RouterLink>
   </div>
   <div class="quick" :class="{ four: staff }">
     <RouterLink
@@ -122,6 +125,7 @@ onMounted(load);
       ><small v-else>{{ hint }}</small>
     </RouterLink>
   </div>
+  <CommunityLinks />
   <div v-if="error" class="error">
     {{ error }} <button @click="load">重试</button>
   </div>

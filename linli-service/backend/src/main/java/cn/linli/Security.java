@@ -79,6 +79,9 @@ class Security {
                                         "/api/v1/auth/csrf",
                                         "/api/v1/auth/login",
                                         "/api/v1/auth/register",
+                                        "/api/v1/auth/captcha",
+                                        "/api/v1/auth/reset",
+                                        "/api/v1/auth/callback",
                                         "/api/v1/public/houses")
                                 .contains(path)) {
                             var session = req.getSession(false);

@@ -64,6 +64,25 @@ from activity a left join enrollment e on e.activity_id=a.id and e.resident_id=?
         var query = activities().and("a.id=?", id);
         var r = db.one(query.sql, query.args.toArray());
         phase(r);
+        r.put(
+                "attendance",
+                db.one(
+                        """
+select count(*) as checked,count(v.score) as reviews,avg(v.score) as score
+from activity_checkin c join enrollment e on e.id=c.enrollment_id
+left join activity_review v on v.enrollment_id=c.enrollment_id where e.activity_id=?
+""",
+                        id));
+        if (!viewer().staff())
+            r.put(
+                    "checkin",
+                    db.find(
+                            """
+select c.checked_at,v.score,v.comment from enrollment e join activity_checkin c on c.enrollment_id=e.id
+left join activity_review v on v.enrollment_id=e.id where e.activity_id=? and e.resident_id=?
+""",
+                            id,
+                            User.me().id()));
         return Api.ok(r);
     }
 
@@ -133,7 +152,7 @@ values(?,?,?,?,?,?,?,?)
         requireBefore(a.time("deadline"));
         db.exec(
                 "update activity set status='PUBLISHED',published_at=?,version=version+1 where"
-                    + " id=?",
+                        + " id=?",
                 now(),
                 id);
         event("ACTIVITY", id, "PUBLISH", "DRAFT", "PUBLISHED", null);
@@ -151,7 +170,7 @@ values(?,?,?,?,?,?,?,?)
         String reason = in.text("reason", 500);
         db.exec(
                 "update activity set status='CANCELLED',cancel_reason=?,version=version+1 where"
-                    + " id=?",
+                        + " id=?",
                 reason,
                 id);
         for (Row e :
@@ -161,7 +180,7 @@ values(?,?,?,?,?,?,?,?)
             event("ENROLLMENT", e.id(), "CANCEL", "REGISTERED", "CANCELLED_BY_EVENT", reason);
         db.exec(
                 "update enrollment set status='CANCELLED_BY_EVENT',version=version+1,cancelled_at=?"
-                    + " where activity_id=? and status='REGISTERED'",
+                        + " where activity_id=? and status='REGISTERED'",
                 now(),
                 id);
         event("ACTIVITY", id, "CANCEL", "PUBLISHED", "CANCELLED", reason);
@@ -181,7 +200,7 @@ values(?,?,?,?,?,?,?,?)
         if (prior != null) prior.status("CANCELLED_BY_USER");
         if (db.count(
                         "select count(*) from enrollment where activity_id=? and"
-                            + " status='REGISTERED'",
+                                + " status='REGISTERED'",
                         id)
                 >= a.num("capacity")) throw new Problem(409, "FULL", "活动名额已满");
         long eid;
@@ -189,7 +208,7 @@ values(?,?,?,?,?,?,?,?)
             eid =
                     db.insert(
                             "insert into enrollment(activity_id,resident_id,status,registered_at)"
-                                + " values(?,?,'REGISTERED',?)",
+                                    + " values(?,?,'REGISTERED',?)",
                             id,
                             uid,
                             now());
@@ -224,10 +243,56 @@ values(?,?,?,?,?,?,?,?)
         e.status("REGISTERED");
         db.exec(
                 "update enrollment set status='CANCELLED_BY_USER',cancelled_at=?,version=version+1"
-                    + " where id=?",
+                        + " where id=?",
                 now(),
                 e.id());
         event("ENROLLMENT", e.id(), "WITHDRAW", "REGISTERED", "CANCELLED_BY_USER", null);
+        return detail(id);
+    }
+
+    @PostMapping("/activities/{id}/checkin")
+    @Transactional
+    Api checkin(@PathVariable long id, @RequestBody Input in) {
+        long uid = staff().id();
+        Row a = db.lock("activity", id);
+        a.status("PUBLISHED");
+        var t = now();
+        if (t.isBefore(a.time("startAt")) || !t.isBefore(a.time("endAt"))) throw Problem.conflict();
+        Row e =
+                db.one(
+                        "select id,status from enrollment where id=? and activity_id=?",
+                        in.id("enrollmentId"),
+                        id);
+        e.status("REGISTERED");
+        db.exec(
+                "insert into activity_checkin(enrollment_id,staff_id,checked_at) values(?,?,?)",
+                e.id(),
+                uid,
+                t);
+        event("ENROLLMENT", e.id(), "CHECKIN", "REGISTERED", "REGISTERED", null);
+        return Api.ok(e.id());
+    }
+
+    @PostMapping("/activities/{id}/review")
+    @Transactional
+    Api review(@PathVariable long id, @RequestBody Input in) {
+        long uid = resident().id();
+        Row a = db.lock("activity", id);
+        a.status("PUBLISHED");
+        if (now().isBefore(a.time("endAt"))) throw Problem.conflict();
+        Row e =
+                db.one(
+                        "select e.id from enrollment e join activity_checkin c on"
+                            + " e.id=c.enrollment_id where e.activity_id=? and e.resident_id=? and"
+                            + " e.status='REGISTERED'",
+                        id,
+                        uid);
+        db.exec(
+                "insert into activity_review(enrollment_id,score,comment) values(?,?,?)",
+                e.id(),
+                in.number("score", 1, 5),
+                in.optional("comment", 300));
+        event("ACTIVITY", id, "REVIEW", "PUBLISHED", "PUBLISHED", null);
         return detail(id);
     }
 
@@ -248,8 +313,10 @@ where e.resident_id=?
         staff();
         return Api.ok(
                 db.query(
-                                "select e.*,u.name from enrollment e join sys_user u on"
-                                    + " u.id=e.resident_id where e.activity_id=?",
+                                "select e.*,u.name,c.checked_at,v.score,v.comment from enrollment e"
+                                    + " left join activity_checkin c on c.enrollment_id=e.id left"
+                                    + " join activity_review v on v.enrollment_id=e.id join"
+                                    + " sys_user u on u.id=e.resident_id where e.activity_id=?",
                                 id)
                         .eq(q, "status", "e.status")
                         .page(q, "e.registered_at,e.id"));

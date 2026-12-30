@@ -45,6 +45,7 @@ async function load(p = 1) {
   error.value = ''
   const k = props.kind
   const query = {
+    overdue: k === "repairs" ? route.query.overdue : undefined,
     page: p,
     size,
     keyword: keyword.value,
@@ -107,6 +108,7 @@ defineExpose({ refresh: () => load(page.value) })
           <option value="BUILDING">楼栋</option>
           <option value="HOUSE">房屋</option>
           <option value="DICTIONARY">分类</option>
+            <option value="FACILITY">设施</option>
         </select>
         <input type="search" placeholder="输入对象编号" v-model.trim="targetId" aria-label="对象编号" pattern="[1-9][0-9]*" />
       </template>

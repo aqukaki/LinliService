@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import java.time.*;
 import java.util.TimeZone;
 
+@org.springframework.scheduling.annotation.EnableScheduling
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 public class LinliApplication {
     public static void main(String[] args) {

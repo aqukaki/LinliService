@@ -36,14 +36,14 @@ class StatisticsController extends Business {
                         "total",
                         db.count(
                                 "select count(*) from notice where published_at>=? and"
-                                    + " published_at<?",
+                                        + " published_at<?",
                                 start,
                                 limit)));
         for (String kind : List.of("REPAIR", "FEEDBACK")) {
             Row counts =
                     group(
                             "select status from ticket where created_at>=? and created_at<? and"
-                                + " kind=?",
+                                    + " kind=?",
                             start,
                             limit,
                             kind);
@@ -87,6 +87,56 @@ class StatisticsController extends Business {
                 "items",
                 group(
                         "select status from idle_item where created_at>=? and created_at<?",
+                        start,
+                        limit));
+        totals.put(
+                "efficiency",
+                db.one(
+                        """
+select round(avg(timestampdiff(minute,t.created_at,t.accepted_at)),1) as accept_minutes,
+  round(avg(case when t.status='COMPLETED' then timestampdiff(minute,t.created_at,t.finished_at) end),1) as finish_minutes,
+  count(r.score) as reviews,round(avg(r.score),2) as rating
+from ticket t left join repair_review r on r.ticket_id=t.id where t.kind='REPAIR' and t.created_at>=? and t.created_at<?
+""",
+                        start,
+                        limit));
+        totals.put(
+                "trend",
+                db.list(
+                        """
+select cast(created_at as date) as report_date,count(*) as amount from ticket
+where created_at>=? and created_at<? and kind='REPAIR'
+group by cast(created_at as date) order by report_date desc limit 30
+""",
+                        start,
+                        limit));
+        totals.put(
+                "community",
+                db.one(
+                        """
+                        select count(case when kind='HELP' then 1 end) as help_count,
+                        count(case when kind='HELP' and status='COMPLETED' then 1 end) as help_done,
+                        count(case when kind<>'HELP' then 1 end) as lost_count,
+                        count(case when kind<>'HELP' and status='COMPLETED' then 1 end) as lost_done
+                        from community_post where created_at>=? and created_at<?
+                        """,
+                        start,
+                        limit));
+        totals.put(
+                "facilities",
+                db.list(
+                        """
+select f.name,sum(s.capacity) as capacity,sum((select count(*) from facility_booking b where b.slot_id=s.id and b.status='BOOKED')) as booked
+from facility f join facility_slot s on f.id=s.facility_id where s.start_at>=? and s.start_at<? group by f.id,f.name order by f.id
+""",
+                        start,
+                        limit));
+        totals.put(
+                "checked",
+                db.count(
+                        "select count(*) from activity_checkin c join enrollment e on"
+                            + " e.id=c.enrollment_id join activity a on a.id=e.activity_id where"
+                            + " a.published_at>=? and a.published_at<?",
                         start,
                         limit));
         return Api.ok(totals);

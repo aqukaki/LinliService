@@ -18,7 +18,7 @@ export async function send(path, body, method = body === undefined ? 'GET' : 'PO
       if (key) headers['Idempotency-Key'] = key
     }
     const { data } = await http.request({ url: path, method, data: body, headers })
-    if (['/auth/login', '/auth/logout', '/me/password'].includes(path)) token = null
+    if (['/auth/login', '/auth/logout', '/auth/reset','/me/password'].includes(path)) token = null
     return data.data
   } catch (e) {
     const { code, message, data } = e.response?.data || {}

@@ -1,10 +1,12 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { send, useAuth, roles, dateTime, warn } from './api'
 import { title, label, actions, groups } from './labels'
 import Listing from './Listing.vue'
 import Editor from './Editor.vue'
+import NameQueue from './NameQueue.vue'
+import RecoveryCode from './RecoveryCode.vue'
 const path = useRoute().path,
   kind = path === '/a/catalog' ? 'buildings' : path.split('/').at(-1),
   me = useAuth().user
@@ -17,12 +19,31 @@ const tabs = path.startsWith('/a/users')
     : []
 const tabPath = (t) =>
   ({ users: '/a/users', roles: '/a/users/roles', buildings: '/a/catalog' })[t] || '/a/catalog/' + t
-const names = { ACCOUNT: '账号', BUILDING: '楼栋', HOUSE: '房屋', DICTIONARY: '分类' }
+const names = { ACCOUNT: '账号', BUILDING: '楼栋', HOUSE: '房屋', DICTIONARY: '分类', FACILITY: '设施' }
 const descriptions = {
   RESIDENT: '查看公告、提交及跟进本人的事项、报名活动、发布和申请物品',
   STAFF: '办理全社区事务、审核访客及物品、维护公告和活动、查看报名名单',
   ADMIN: '管理账号、角色、楼栋房屋和分类，查阅管理日志和汇总统计',
 }
+const callbacks = ref([])
+async function refreshCalls() {
+  try {
+    callbacks.value = await send('/admin/recovery-callbacks')
+  } catch (e) {
+    warn(e.message)
+  }
+}
+async function closeCall(id) {
+  try {
+    await send('/admin/recovery-callbacks/' + id + '/close', {})
+    await refreshCalls()
+  } catch (e) {
+    warn(e.message)
+  }
+}
+onMounted(() => {
+  if (kind === 'users') refreshCalls()
+})
 function done() {
   edit.value = null
   list.value?.refresh()
@@ -114,6 +135,23 @@ async function open(action, r = {}) {
   <div v-if="tabs.length" class="tabs">
     <RouterLink v-for="t in tabs" :to="tabPath(t)" :class="{ active: t === kind }">{{ title[t] }}</RouterLink>
   </div>
+  <section v-if="kind === 'users'" class="panel callback-panel" style="margin-bottom: 16px">
+    <div class="row">
+      <h3>密码找回 · {{ callbacks.length }} 项待回电</h3>
+      <button @click="refreshCalls">刷新回电</button>
+    </div>
+    <div class="line" v-for="r in callbacks" :key="r.id">
+      <div>
+        {{ r.name }}（{{ r.username }}） · {{ r.phone }}
+        <p>{{ dateTime(r.requestedAt) }} · 仅回拨登记号码，核实身份后再签发</p>
+      </div>
+      <div class="actions">
+        <button @click="closeCall(r.id)">结束回电</button
+        ><RecoveryCode v-if="r.id !== me.id" :target="r" @issued="refreshCalls" />
+      </div>
+    </div>
+  </section>
+  <NameQueue v-if="kind === 'users'" @changed="list?.refresh()" />
   <section v-if="kind === 'roles'" class="panel">
     <h2>角色权限</h2>
     <div class="line" v-for="(text, key) of descriptions">
@@ -137,12 +175,18 @@ async function open(action, r = {}) {
             {{ r.name }}　<span class="tag" :class="r.status">{{ label(kind, r.status) }}</span>
           </h3>
           <div class="meta">
-            <span>{{ roles[r.role] }}</span
-            >#{{ r.id }} · {{ r.username }} · {{ r.phone }} {{ r.buildingName }} {{ r.roomNo }}
+            <span>{{ roles[r.role] }}</span>#{{ r.id }} · {{ r.username }} · {{ r.phone }}
+            {{ r.buildingName }} {{ r.roomNo }}
           </div>
         </div>
         <div class="actions">
           <button @click="open('edit', r)">维护资料</button>
+          <RecoveryCode
+            v-if="r.status === 'ACTIVE' && r.id !== me.id"
+            :key="r.id"
+            :target="r"
+            @issued="refreshCalls"
+          />
           <template v-if="['PENDING', 'REJECTED'].includes(r.status)"
             ><button @click="open('reject', r)">驳回</button
             ><button class="primary" @click="open('approve', r)">核对启用</button></template
@@ -168,8 +212,11 @@ async function open(action, r = {}) {
       >
       <template v-else
         ><div>
-          <strong>{{ r.name || r.buildingName + ' · ' + r.roomNo }}</strong
-          >　<span class="tag" :class="{ DISABLED: !r.enabled }">{{ r.enabled ? '已启用' : '已停用' }}</span>
+          <strong>{{ r.name || r.buildingName + ' · ' + r.roomNo }}</strong>　<span
+            class="tag"
+            :class="{ DISABLED: !r.enabled }"
+            >{{ r.enabled ? '已启用' : '已停用' }}</span
+          >
           <div class="meta">#{{ r.id }} · {{ groups[r.groupCode] }} {{ r.code }}</div>
         </div>
         <div class="actions">

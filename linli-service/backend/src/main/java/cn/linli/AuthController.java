@@ -20,11 +20,13 @@ class AuthController {
     private final PasswordEncoder passwords;
     private final AccountMapper accounts;
     private final String dummy;
+    private final RecoveryController recovery;
     private final Map<String, Attempt> attempts = new ConcurrentHashMap<>();
 
     record Attempt(long until, int count) {}
 
-    AuthController(Db db, PasswordEncoder passwords, AccountMapper accounts) {
+    AuthController(Db db, PasswordEncoder passwords, AccountMapper accounts, RecoveryController recovery) {
+        this.recovery = recovery;
         this.db = db;
         this.passwords = passwords;
         this.accounts = accounts;
@@ -61,8 +63,8 @@ join building b on b.id=h.building_id where b.enabled=true and h.enabled=true
     @PostMapping("/auth/register")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    Api register(@RequestBody Input in) {
-        if (!Set.of("username", "name", "password", "phone", "houseId").containsAll(in.keySet()))
+    Api register(@RequestBody Input in, HttpServletRequest req, HttpServletResponse res) {
+        if (!Set.of("username", "name", "password", "phone", "houseId", "trustDevice").containsAll(in.keySet()))
             throw Problem.invalid("role");
         long house = in.id("houseId");
         checkHouse(db, house);
@@ -75,6 +77,7 @@ join building b on b.id=h.building_id where b.enabled=true and h.enabled=true
         a.roleId = 1L;
         a.status = "PENDING";
         accounts.insert(a);
+        if ("true".equals(in.get("trustDevice"))) recovery.enroll(a.id, 0, req, res);
         db.event(a.id, "RESIDENT", "ACCOUNT", a.id, "REGISTER", null, "PENDING", null);
         return Api.ok(Map.of("id", a.id.toString(), "status", a.status));
     }
@@ -89,7 +92,8 @@ join building b on b.id=h.building_id where b.enabled=true and h.enabled=true
     }
 
     @PostMapping("/auth/login")
-    Api login(@RequestBody Input in, HttpServletRequest req) {
+    @Transactional
+    Api login(@RequestBody Input in, HttpServletRequest req, HttpServletResponse res) {
         String username = in.username(), key = req.getRemoteAddr() + ":" + username;
         long now = System.currentTimeMillis();
         attempts.entrySet().removeIf(e -> e.getValue().until <= now);
@@ -114,6 +118,8 @@ join building b on b.id=h.building_id where b.enabled=true and h.enabled=true
                         default -> "账号已停用";
                     });
         }
+        if ("true".equals(in.get("trustDevice")) && a.roleId == 1 && !a.mustChangePassword)
+            recovery.enroll(a.id, a.sessionVersion, req, res);
         var r = profile(a.id);
         if (req.getSession(false) != null) req.getSession().invalidate();
         req.getSession(true)
@@ -132,7 +138,8 @@ join building b on b.id=h.building_id where b.enabled=true and h.enabled=true
     Row profile(long id) {
         return db.one(
                 """
-select u.id,u.username,u.name,u.phone,u.version,u.must_change_password,r.code as role,b.name as building_name,h.room_no
+select u.id,u.username,u.name,u.phone,u.version,u.must_change_password,r.code as role,b.name as building_name,h.room_no,
+(select id from profile_avatar where user_id=u.id) as avatar_id
 from sys_user u join sys_role r on u.role_id=r.id left join house h on h.id=u.house_id
 left join building b on b.id=h.building_id where u.id=?
 """,
@@ -162,6 +169,7 @@ left join building b on b.id=h.building_id where u.id=?
         if (!passwords.matches(in.password("oldPassword"), r.str("passwordHash")))
             throw new Problem(400, "INVALID_FIELD", "原密码错误");
         String next = in.password("newPassword");
+        recovery.clear(id);
         if (next.equals(in.get("oldPassword")))
             throw new Problem(400, "INVALID_FIELD", "新密码须与原密码不同");
         db.exec(

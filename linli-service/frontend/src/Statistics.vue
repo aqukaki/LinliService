@@ -117,9 +117,133 @@ onMounted(load);
         >核对居民登记 <ArrowRight
       /></RouterLink>
     </div>
+    <div class="extra-stats">
+      <section class="panel">
+        <h3>报修服务质量</h3>
+        <div class="line">
+          平均受理耗时
+          <strong>{{
+            report.efficiency.acceptMinutes == null
+              ? "—"
+              : report.efficiency.acceptMinutes + " 分钟"
+          }}</strong>
+        </div>
+        <div class="line">
+          平均办结耗时
+          <strong>{{
+            report.efficiency.finishMinutes == null
+              ? "—"
+              : report.efficiency.finishMinutes + " 分钟"
+          }}</strong>
+        </div>
+        <div class="line">
+          居民评分
+          <strong
+            >{{ report.efficiency.rating ?? "—" }} / 5 ·
+            {{ report.efficiency.reviews }} 次评价</strong
+          >
+        </div>
+      </section>
+      <section class="panel">
+        <h3>报修趋势</h3>
+        <small>区间内最近 30 个有提交记录的日期</small>
+        <div class="trend" v-if="report.trend.length">
+          <div
+            v-for="day in [...report.trend].reverse()"
+            :key="day.reportDate"
+            :title="day.reportDate + ' · ' + day.amount + ' 单'"
+          >
+            {{ day.amount
+            }}<i
+              :style="{
+                height:
+                  (90 * day.amount) /
+                    Math.max(...report.trend.map((d) => d.amount)) +
+                  'px',
+              }"
+            ></i>
+            <small>{{ day.reportDate.slice(5) }}</small>
+          </div>
+        </div>
+        <p v-else>区间内暂无报修</p>
+      </section>
+      <section class="panel">
+        <h3>邻里参与</h3>
+        <div class="line">
+          互助完成 / 发布
+          <strong
+            >{{ report.community.helpDone }} /
+            {{ report.community.helpCount }} 件</strong
+          >
+        </div>
+        <div class="line">
+          失物归还 / 发布
+          <strong
+            >{{ report.community.lostDone }} /
+            {{ report.community.lostCount }} 件</strong
+          >
+        </div>
+        <div class="line">
+          活动签到 / 有效报名
+          <strong
+            >{{ report.checked }} /
+            {{ report.activities.registered }} 人次</strong
+          >
+        </div>
+      </section>
+      <section class="panel">
+        <div class="row">
+          <h3>设施预约</h3>
+          <RouterLink class="btn" to="/a/facilities">管理设施</RouterLink>
+        </div>
+        <small>按时段开始日，统计预约人数与开放名额</small>
+        <div v-for="f in report.facilities" class="line">
+          {{ f.name }}
+          <strong
+            >{{ f.booked }} / {{ f.capacity }} ·
+            {{ ((100 * f.booked) / f.capacity).toFixed(1) }}%</strong
+          >
+        </div>
+        <p v-if="!report.facilities.length">区间内暂无开放记录</p>
+      </section>
+    </div>
   </section>
 </template>
 <style>
+.extra-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+@media (max-width: 52rem) {
+  .extra-stats {
+    grid-template-columns: 1fr;
+  }
+}
+.extra-stats h3 {
+  margin-bottom: 8px;
+}
+.trend {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 18px 2px;
+}
+.trend > div {
+  text-align: center;
+  min-width: 3rem;
+  white-space: nowrap;
+}
+.trend i {
+  display: block;
+  margin: 4px auto;
+  background: var(--accent);
+  width: 24px;
+  border-radius: 7px 7px 0 0;
+}
+
 .metrics,
 .charts {
   display: grid;

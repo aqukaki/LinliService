@@ -27,6 +27,9 @@ export const status = {
   NOT_SELECTED: '未选中',
 }
 export const actions = {
+  NAME_REQUEST:'申请修改姓名',NAME_APPROVE:'通过姓名认证',NAME_REJECT:'驳回姓名申请',
+  USERNAME:'修改登录名',ISSUE_RECOVERY:'生成恢复码',ASSIST_RECOVERY:'协助找回密码',
+  REMIND: '催办',
   SUBMIT: '提交申请',
   ACCEPT: '受理',
   RETURN: '退回',

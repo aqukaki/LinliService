@@ -48,7 +48,10 @@ class Db {
     private final JdbcTemplate jdbc;
     private static final Pattern SNAKE = Pattern.compile("_([a-z])");
 
-    Db(JdbcTemplate jdbc) {
+    private final org.springframework.context.ApplicationEventPublisher events;
+
+    Db(JdbcTemplate jdbc, org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.jdbc = jdbc;
     }
 
@@ -130,6 +133,7 @@ class Db {
                 to,
                 note,
                 Api.trace());
+        events.publishEvent(new Change(type, id, action, to, actor, role));
     }
 
     List<Row> history(String type, long id, boolean staff) {

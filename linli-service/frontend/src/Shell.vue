@@ -1,8 +1,15 @@
 <script setup>
+import BellLink from './BellLink.vue'
+import Chat from './Chat.vue'
+import Messages from './Messages.vue'
+import Board from './Board.vue'
+import Facilities from './Facilities.vue'
 import SeniorMode from './SeniorMode.vue'
+import ProfileTools from './ProfileTools.vue'
+import RecoveryCode from './RecoveryCode.vue'
 import { useAuth, roles, send, success, warn, home } from './api'
 import { useRouter, useRoute } from 'vue-router'
-import { ref, computed } from 'vue'
+import { ref, computed, provide } from 'vue'
 import { LogOut, UserRound } from 'lucide-vue-next'
 import {
   House,
@@ -24,9 +31,11 @@ import Dashboard from './Dashboard.vue'
 import './layout.css'
 const auth = useAuth(),
   router = useRouter(),
-  u = auth.user,
+  u = computed(()=>auth.user),
   route = useRoute()
-const phone = ref(u.phone),
+const unreadChat=ref(0)
+provide('unreadChat', unreadChat)
+const phone = ref(u.value.phone),
   oldPassword = ref(''),
   newPassword = ref('')
 const navs = {
@@ -50,7 +59,7 @@ const navs = {
     ['/profile', '我的', Contact],
   ],
 }
-const nav = computed(() => navs[u.role])
+const nav = computed(() => navs[u.value?.role])
 const section = computed(() => route.path.split('/')[2] || '')
 async function logout() {
   try {
@@ -94,7 +103,8 @@ async function password() {
         >
       </nav>
       <SeniorMode />
-      <RouterLink to="/profile" class="identity"><UserRound /><span>{{ u.name }}</span></RouterLink>
+      <BellLink v-if="!u.mustChangePassword" />
+      <RouterLink to="/profile" class="identity" :aria-label="u.name + '，个人资料'"><img v-if="u.avatarId" class="user-avatar" :src="'/api/v1/avatars/'+u.avatarId" alt=""/><UserRound v-else/><span>{{ u.name }}</span></RouterLink>
       <button class="plain" @click="logout" aria-label="退出登录" title="退出登录"><LogOut /></button>
     </div>
   </header>
@@ -102,6 +112,7 @@ async function password() {
     <section v-if="['/profile', '/password'].includes($route.path)" class="panel narrow">
       <h2>{{ u.mustChangePassword ? '请修改初始密码' : '个人资料' }}</h2>
       <p>{{ u.name }} · {{ roles[u.role] }}　{{ u.buildingName }} {{ u.roomNo }}</p>
+      <ProfileTools v-if="u.role==='RESIDENT'"/>
       <form v-if="!u.mustChangePassword" @submit.prevent="save">
         <label>联系电话<input v-model="phone" type="tel" pattern="1[0-9]{10}" required /></label
         ><button>保存电话</button>
@@ -120,7 +131,12 @@ async function password() {
         /></label>
         <button class="primary">修改密码</button>
       </form>
+      <RecoveryCode v-if="!u.mustChangePassword"/>
     </section>
+    <Chat v-else-if="route.path === '/chat'" />
+    <Messages v-else-if="route.path === '/messages'" />
+    <Board v-else-if="['help','lost'].includes(section)" :board="section" :key="route.fullPath" />
+    <Facilities v-else-if="section==='facilities'" :key="route.fullPath" />
     <Admin v-else-if="u.role === 'ADMIN' && section" :key="route.path" />
     <Statistics v-else-if="u.role === 'ADMIN'" />
     <Work v-else-if="section" :key="$route.fullPath" />

@@ -2,7 +2,8 @@
 import { onMounted, ref, reactive } from 'vue'
 import { X } from 'lucide-vue-next'
 import { fields } from './labels'
-import { send, stamp, success } from './api'
+import { validatePhotos, uploadPhotos } from './photos'
+import { send, stamp, success, warn } from './api'
 const props = defineProps({ edit: Object })
 const e = props.edit,
   emit = defineEmits(['done', 'close', 'conflict'])
@@ -12,6 +13,19 @@ const dialog = ref(null),
   busy = ref(false),
   attempt = ref(''),
   previous = ref('')
+const photos = ref([])
+function pickPhotos(event) {
+  try {
+    const selected = [...event.target.files]
+    validatePhotos(selected)
+    photos.value = selected
+    error.value = ''
+  } catch (err) {
+    error.value = err.message
+    photos.value = []
+    event.target.value = ''
+  }
+}
 const keys = (e.fields || '').split(' ').filter(Boolean)
 const spec = (k) => e.custom?.[k] || fields[k]
 const name = (k) => spec(k)[0]
@@ -32,6 +46,13 @@ async function submit() {
       attempt.value = crypto.randomUUID()
     }
     const result = await send(e.url, body, e.method || 'POST', attempt.value)
+    if (e.photos && photos.value.length) {
+      try {
+        await uploadPhotos('/photos' + e.photos + '/' + result.id, photos.value)
+      } catch (error) {
+        warn('记录已保存，部分图片上传失败，请在详情中补充。' + error.message)
+      }
+    }
     success(e.success || '操作成功')
     emit('done', result)
   } catch (err) {
@@ -80,6 +101,17 @@ async function submit() {
           :pattern="spec(k)[1] === 'tel' ? '1[0-9]{10}' : k === 'username' ? '[A-Za-z0-9_]{4,32}' : undefined"
           :required="!e.optional?.includes(k)"
         />
+      </label>
+      <label v-if="e.photos"
+        >添加图片（选填）
+        <input
+          type="file"
+          multiple
+          accept="image/png,image/jpeg,image/webp"
+          :disabled="busy"
+          @change="pickPhotos"
+        />
+        <small>最多 4 张，单张不超过 5 MB</small>
       </label>
       <div v-if="error" class="error" role="alert">{{ error }}</div>
       <div class="actions">

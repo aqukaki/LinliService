@@ -27,7 +27,10 @@ class Bootstrap implements ApplicationRunner {
 
     @Transactional
     public void run(ApplicationArguments args) {
-        if (db.count("select count(*) from sys_role") != 0) return;
+        if (db.count("select count(*) from sys_role") != 0) {
+            if (demo && samples) DemoSamples.community(db);
+            return;
+        }
         if (!demo
                 && (adminPassword.length() < 8
                         || adminPassword.isBlank()
@@ -36,7 +39,7 @@ class Bootstrap implements ApplicationRunner {
             throw new IllegalStateException("首次启动需指定 ADMIN_PASSWORD 或使用演示模式 DEMO_DATA=true");
         db.exec(
                 "insert into sys_role(id,code,name) values"
-                    + " (1,'RESIDENT','居民'),(2,'STAFF','社区工作人员'),(3,'ADMIN','系统管理员')");
+                        + " (1,'RESIDENT','居民'),(2,'STAFF','社区工作人员'),(3,'ADMIN','系统管理员')");
         db.exec(
                 """
                 insert into dict_entry(group_code,code,name) values
@@ -51,19 +54,22 @@ class Bootstrap implements ApplicationRunner {
             db.exec("insert into building(code,name) values ('A','1 栋'),('B','2 栋')");
             db.exec(
                     "insert into house(building_id,room_no) values"
-                        + " (1,'101'),(1,'102'),(2,'201'),(2,'202')");
+                            + " (1,'101'),(1,'102'),(2,'201'),(2,'202')");
             account("staff", "陈社工", 2, null, hash);
             account("resident", "周小禾", 1, 1L, hash);
             account("neighbor", "吴青", 1, 1L, hash);
             account("friend", "李悦", 1, 4L, hash);
-            if (samples) DemoSamples.populate(db);
+            if (samples) {
+                DemoSamples.populate(db);
+                DemoSamples.community(db);
+            }
         }
     }
 
     void account(String username, String name, int role, Long house, String hash) {
         db.exec(
                 "insert into sys_user(username,name,role_id,house_id,password_hash,status,phone)"
-                    + " values (?,?,?,?,?,'ACTIVE',?)",
+                        + " values (?,?,?,?,?,'ACTIVE',?)",
                 username,
                 name,
                 role,

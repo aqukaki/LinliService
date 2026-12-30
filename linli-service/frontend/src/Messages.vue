@@ -1,0 +1,64 @@
+<script setup>
+import { ref, inject } from 'vue'
+import { useRouter } from 'vue-router'
+import { send, qs, dateTime, warn, useAuth } from './api'
+import PageList from './PageList.vue'
+import { ChevronRight } from 'lucide-vue-next'
+const router = useRouter(),
+  list = ref(),
+  category = ref(''),
+  unread = ref('')
+async function read(item) {
+  try {
+    await send('/messages/read', item ? { id: item.id } : { scope: 'all' })
+    window.dispatchEvent(new Event('read-messages'))
+    if (item) router.push(item.link)
+    else list.value.load()
+  } catch (e) {
+    warn(e.message)
+  }
+}
+const chat = inject('unreadChat'),
+  eligible = useAuth().user.role !== 'ADMIN'
+const resident = useAuth().user.role === 'RESIDENT'
+</script>
+<template>
+  <section class="panel listing">
+    <div class="row">
+      <h2>消息中心</h2>
+      <div class="actions">
+        <RouterLink v-if="eligible" class="btn primary" to="/chat"
+          >邻里私信{{ chat ? ' · ' + chat : '' }}</RouterLink
+        ><button @click="read()">全部已读</button>
+      </div>
+    </div>
+    <div class="filters">
+      <select v-model="unread" aria-label="阅读状态">
+        <option value="">全部消息</option>
+        <option value="1">仅未读</option>
+      </select>
+      <select v-if="resident" v-model="category" aria-label="消息类型">
+        <option value="">所有类型</option>
+        <option>业务</option>
+        <option>社区</option>
+        <option>邻里</option>
+      </select>
+    </div>
+    <PageList
+      ref="list"
+      :url="'/messages?' + qs({ unread, category })"
+      :empty="unread ? '没有未读消息' : '暂无消息'"
+      v-slot="{ rows }"
+    >
+      <div class="line" v-for="r in rows" :key="r.id">
+        <div>
+          <div class="meta">
+            <span class="tag" v-if="!r.readAt">未读</span>{{ r.category }} · {{ dateTime(r.createdAt) }}
+          </div>
+          <h3>{{ r.summary }}</h3>
+        </div>
+        <button @click="read(r)">查看详情<ChevronRight /></button>
+      </div>
+    </PageList>
+  </section>
+</template>

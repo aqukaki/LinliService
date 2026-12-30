@@ -1,5 +1,6 @@
 <script setup>
 import SeniorMode from './SeniorMode.vue'
+import Forgot from './Forgot.vue'
 import { reactive, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { send, useAuth, home, success } from './api'
@@ -7,6 +8,7 @@ import { ArrowRight, UserRound, LockKeyhole, Eye, EyeOff } from 'lucide-vue-next
 const auth = useAuth(),
   router = useRouter(),
   route = useRoute()
+const trustDevice = ref(false)
 const form = reactive({ username: '', password: '' }),
   houses = ref([]),
   error = ref(''),
@@ -17,6 +19,7 @@ watch(
   async (p) => {
     error.value = ''
     form.password = ''
+    trustDevice.value = false
     show.value = false
     if (p === '/register')
       try {
@@ -33,11 +36,15 @@ async function submit() {
   error.value = ''
   try {
     if (route.path === '/register') {
-      await send('/auth/register', form)
+      await send('/auth/register', { ...form, trustDevice: trustDevice.value })
       success('已登记，等待社区核对')
       await router.replace('/login')
     } else {
-      auth.user = await send('/auth/login', { username: form.username, password: form.password })
+      auth.user = await send('/auth/login', {
+        username: form.username,
+        password: form.password,
+        trustDevice: trustDevice.value,
+      })
       await router.replace(home[auth.user.role])
     }
   } catch (e) {
@@ -58,7 +65,8 @@ async function submit() {
       <img src="/login-city.png" class="art" alt="" />
     </section>
     <div class="auth-wrap">
-      <form class="auth-form" @submit.prevent="submit">
+      <Forgot v-if="route.path === '/forgot'" :initial="form.username" @reset="form.username = $event" />
+      <form v-else class="auth-form" @submit.prevent="submit">
         <div class="auth-title">
           <h2>{{ $route.path === '/register' ? '居民注册' : '欢迎回来' }}</h2>
           <SeniorMode />
@@ -96,7 +104,13 @@ async function submit() {
               maxlength="64"
               :placeholder="$route.path === '/login' ? '请输入密码' : '至少 8 位密码'"
               :autocomplete="$route.path === '/login' ? 'current-password' : 'new-password'"
-            /><button type="button" class="plain" @click="show = !show" aria-label="显示或隐藏密码" :aria-pressed="show">
+            /><button
+              type="button"
+              class="plain"
+              @click="show = !show"
+              aria-label="显示或隐藏密码"
+              :aria-pressed="show"
+            >
               <EyeOff v-if="show" /><Eye v-else />
             </button></div
         ></label>
@@ -109,12 +123,23 @@ async function submit() {
             </select></label
           >
         </template>
+        <label style="display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 0.9rem">
+          <input
+            type="checkbox"
+            style="width: 18px; height: 18px; min-height: 0; flex: none"
+            v-model="trustDevice"
+          />
+          居民在此浏览器启用自助找回（30 天）
+        </label>
+        <small v-if="trustDevice"
+          >仅限私人设备。能使用此浏览器的人可重设密码。每个浏览器只保留最近授权的账号。</small
+        >
         <div v-if="error" class="error" role="alert">{{ error }}</div>
         <button class="primary full" :disabled="busy">
           {{ busy ? '请稍候…' : $route.path === '/login' ? '登录' : '提交登记' }} <ArrowRight />
         </button>
         <div class="center" v-if="$route.path === '/login'">
-          首次使用？ <RouterLink to="/register">居民注册</RouterLink>
+          <RouterLink to="/forgot">忘记密码？</RouterLink>　<RouterLink to="/register">居民注册</RouterLink>
         </div>
         <div class="center" v-else><RouterLink to="/login">返回登录</RouterLink></div>
       </form>

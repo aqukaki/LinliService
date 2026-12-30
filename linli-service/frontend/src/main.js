@@ -13,15 +13,16 @@ router.beforeEach(async (to) => {
   const a = useAuth()
   if (!a.ready) await a.init()
   const p = to.path
-  if (!a.user) return ['/login', '/register'].includes(p) ? true : '/login'
+  if (!a.user) return ['/login', '/register','/forgot'].includes(p) ? true : '/login'
   if (a.user.mustChangePassword) return p === '/password' ? true : '/password'
-  if (p === '/profile') return true
+  if (['/profile','/messages'].includes(p)) return true
+  if (p === '/chat' && ['STAFF','RESIDENT'].includes(a.user.role)) return true
   const root = home[a.user.role]
   const allowed = {
     RESIDENT:
-      /^\/r(?:\/notices|\/neighbors(?:\/(?:activities|items))?|\/mine(?:\/(?:repairs|feedback|visits|enrollments|mine|intents))?)?$/,
-    STAFF: /^\/s(?:\/tasks(?:\/(?:repairs|feedback|visits))?|\/notices|\/activities|\/items)?$/,
-    ADMIN: /^\/a(?:\/users(?:\/roles)?|\/catalog(?:\/(?:houses|dictionary))?|\/events)?$/,
+      /^\/r(?:\/(?:lost|help|facilities)|\/notices|\/neighbors(?:\/(?:activities|items))?|\/mine(?:\/(?:repairs|feedback|visits|enrollments|mine|intents))?)?$/,
+    STAFF: /^\/s(?:\/(?:lost|help|facilities)|\/tasks(?:\/(?:repairs|feedback|visits))?|\/notices|\/activities|\/items)?$/,
+    ADMIN: /^\/a(?:\/facilities|\/users(?:\/roles)?|\/catalog(?:\/(?:houses|dictionary))?|\/events)?$/,
   }
   if (!allowed[a.user.role].test(p)) return root
 })

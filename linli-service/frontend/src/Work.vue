@@ -5,6 +5,8 @@ import { send, useAuth, dateTime, warn } from './api'
 import { dictMap, paths, title, label, actions } from './labels'
 import { X, ChevronRight, Clock3 } from 'lucide-vue-next'
 import Listing from './Listing.vue'
+import Photos from './Photos.vue'
+import CommunityLinks from './CommunityLinks.vue'
 import Editor from './Editor.vue'
 const u = useAuth().user,
   staff = u.role === 'STAFF',
@@ -88,6 +90,7 @@ async function write(existing = false) {
             ? '受访房屋 · ' + u.buildingName + ' ' + u.roomNo + '　请使用北京时间。'
             : null,
       submit: existing ? '保存' : '提交',
+      photos: !existing && kind !== 'visits' ? base : null,
       created: !existing,
     }
   } catch (e) {
@@ -129,6 +132,16 @@ function choose(r) {
     hint: '选定 ' + r.name + ' 后，其他申请将变为未选中。双方可在待交接期间查看对方联系电话。',
     fixed: { version: detail.value.version, intentId: r.id },
   })
+}
+async function checkin(r) {
+  try {
+    await send(path.value + '/checkin', { enrollmentId: r.id })
+    const page = related.value.page
+    await show(detail.value.id)
+    await loadRelated(page)
+  } catch (e) {
+    warn(e.message)
+  }
 }
 async function loadRelated(page = 1) {
   try {
@@ -174,6 +187,10 @@ onMounted(() => {
   <div v-if="tabs.length" class="tabs">
     <RouterLink v-for="t in tabs" :to="tabPath(t)" :class="{ active: k === t }">{{ title[t] }}</RouterLink>
   </div>
+  <CommunityLinks v-if="section === 'neighbors'" />
+  <div class="panel row" v-if="k === 'repairs' && route.query.overdue === '1'">
+    等待超过 24 小时的未办结报修 <RouterLink to="/s/tasks/repairs">全部报修</RouterLink>
+  </div>
   <Listing ref="list" :kind="k" :create="create" @create="write()" v-slot="{ rows }">
     <div v-for="r in rows" :key="r.id" class="line">
       <div>
@@ -185,6 +202,10 @@ onMounted(() => {
             dateTime(r.startAt || r.publishedAt || r.appliedAt || r.createdAt)
           }}</span>
         </div>
+        <p v-if="r.overdue || r.reminders">
+          <strong v-if="r.overdue" class="late">已超时　</strong
+          ><span v-if="r.reminders">催办 {{ r.reminders }} 次</span>
+        </p>
         <p v-if="r.cancelReason || r.offlineReason">{{ r.cancelReason || r.offlineReason }}</p>
         <p v-if="r.contact">交接电话 {{ r.contact }}</p>
       </div>
@@ -203,8 +224,13 @@ onMounted(() => {
   <dialog ref="dialog" class="detail" aria-label="事项详情" @cancel="close">
     <template v-if="detail">
       <div class="row">
-        <span class="tag" :class="detail.status">{{ badge(detail) }}</span
-        ><button class="plain" aria-label="关闭详情" @click="close"><X /></button>
+        <span class="tag" :class="detail.status">{{ badge(detail) }}</span><button
+          class="plain"
+          aria-label="关闭详情"
+          @click="close"
+        >
+          <X />
+        </button>
       </div>
       <h2>{{ detail.title || detail.name || detail.visitorName }}</h2>
       <p v-if="kind === 'visits'">预约单号 YY-{{ detail.id }}</p>
@@ -217,6 +243,7 @@ onMounted(() => {
         <p v-if="detail.phone">联系电话　{{ detail.phone }}</p>
         <article>{{ detail.description || detail.body }}</article>
       </div>
+      <Photos v-if="kind !== 'visits'" :key="path + ':' + detail.version" :path="path" />
       <div v-if="staff && kind === 'notices'" class="actions">
         <button v-if="detail.status === 'PUBLISHED'" @click="command('withdraw', '撤下公告')">
           撤下公告
@@ -249,6 +276,23 @@ onMounted(() => {
         <p>{{ dateTime(detail.startAt) }} 至 {{ dateTime(detail.endAt) }}</p>
         <p>报名截止　{{ dateTime(detail.deadline) }}</p>
         <p>已报名 {{ detail.enrolled }} / {{ detail.capacity }} 人 · 剩余 {{ detail.remaining }} 个名额</p>
+        <p v-if="detail.attendance">
+          已签到 {{ detail.attendance.checked }} 人<span v-if="detail.attendance.reviews">
+            · 活动评分 {{ Number(detail.attendance.score).toFixed(1) }} / 5</span
+          >
+        </p>
+        <p v-if="detail.checkin">
+          已于 {{ dateTime(detail.checkin.checkedAt) }} 签到
+          <span v-if="detail.checkin.score">
+            · 我的评价 {{ detail.checkin.score }} 星 {{ detail.checkin.comment }}</span
+          >
+        </p>
+        <button
+          v-if="detail.phase === 'ENDED' && detail.checkin && !detail.checkin.score"
+          @click="ticketAction('review', '评价活动')"
+        >
+          评价活动
+        </button>
         <p v-if="detail.cancelReason">取消原因　{{ detail.cancelReason }}</p>
         <p v-if="detail.enrollmentStatus">我的报名　{{ label(k, detail.enrollmentStatus) }}</p>
         <div class="actions" v-if="staff">
@@ -285,9 +329,24 @@ onMounted(() => {
         <h3>{{ kind === 'items' ? '意向列表' : '报名名单' }} · {{ related.total }}</h3>
         <div v-for="r in related.records" class="line">
           <div>
-            <strong>{{ r.name }}</strong
-            >　<span class="tag">{{ label(kind === 'items' ? 'intents' : kind, r.status) }}</span>
+            <strong>{{ r.name }}</strong>　<span class="tag">{{
+              label(kind === 'items' ? 'intents' : kind, r.status)
+            }}</span>
             <p>{{ r.message }} {{ r.contact }}</p>
+            <p v-if="r.checkedAt">
+              已签到 {{ dateTime(r.checkedAt) }} <span v-if="r.score">{{ r.score }} 星 {{ r.comment }}</span>
+            </p>
+            <button
+              v-if="
+                kind === 'activities' &&
+                detail.phase === 'ONGOING' &&
+                r.status === 'REGISTERED' &&
+                !r.checkedAt
+              "
+              @click="checkin(r)"
+            >
+              登记签到
+            </button>
             <small>{{ dateTime(r.registeredAt || r.appliedAt) }}</small>
           </div>
           <button
@@ -364,12 +423,16 @@ onMounted(() => {
         <div v-if="detail.review" class="review">
           居民评价　{{ '★'.repeat(detail.review.score) }} {{ detail.review.comment }}
         </div>
+        <section v-if="k === 'repairs' && ['PENDING', 'PROCESSING'].includes(detail.status)">
+          <strong class="late" v-if="detail.overdue">已超时 · </strong>已催办 {{ detail.reminders }} 次
+          <p v-if="!staff">提交满 2 小时可催办，之后每 12 小时可催办一次。</p>
+          <button v-if="detail.canRemind" @click="command('remind', '催办')">催办</button>
+        </section>
         <h3>办理进度</h3>
         <div class="timeline" v-for="step in [...detail.history].reverse()">
           <Clock3 />
           <div>
-            <strong>{{ step.action === 'REVIEW' ? '评价' : actions[step.action] }}</strong
-            >　<small
+            <strong>{{ step.action === 'REVIEW' ? '评价' : actions[step.action] }}</strong>　<small
               >{{ dateTime(step.eventTime) }} · {{ step.actorRole === 'STAFF' ? '社区工作人员' : '居民' }}
               {{ step.actorId ? '#' + step.actorId : '' }}</small
             >
@@ -388,15 +451,12 @@ onMounted(() => {
       </section>
     </template>
   </dialog>
-  <Editor
-    v-if="edit"
-    :edit="edit"
-    @done="done"
-    @close="edit = null"
-    @conflict="refreshConflict"
-  />
+  <Editor v-if="edit" :edit="edit" @done="done" @close="edit = null" @conflict="refreshConflict" />
 </template>
 <style>
+.late {
+  color: var(--error);
+}
 .detail {
   width: min(610px, 94vw);
 }
@@ -422,7 +482,7 @@ article {
   gap: 12px;
   align-items: flex-start;
   padding-top: 17px;
-  font-size: .875rem;
+  font-size: 0.875rem;
 }
 .timeline svg {
   color: var(--accent);
@@ -433,7 +493,7 @@ article {
   margin-top: 4px;
 }
 .review {
-  background: color-mix(in srgb,orange 14%,var(--surface));
+  background: color-mix(in srgb, orange 14%, var(--surface));
   color: var(--warning);
   border-radius: 10px;
   padding: 15px;

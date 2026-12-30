@@ -33,7 +33,8 @@ abstract class ApiTest {
 
     class Client {
         MockHttpSession session = new MockHttpSession();
-        String token, key;
+        String token, key, address="127.0.0.1";
+        jakarta.servlet.http.Cookie device;
         JsonNode me;
 
         Client() throws Exception {
@@ -47,12 +48,15 @@ abstract class ApiTest {
         JsonNode call(String method, String path, Object body, int expected) throws Exception {
             if (session.isInvalid()) session = new MockHttpSession();
             var b = request(HttpMethod.valueOf(method), "/api/v1" + path).session(session);
+            if (device != null) b.cookie(device);
+            b.with(r -> {r.setRemoteAddr(address);return r;});
             if (token != null) b.header("X-CSRF-TOKEN", token);
             if (key != null) b.header("Idempotency-Key", key);
             if (body != null)
                 b.contentType("application/json").content(mapper.writeValueAsBytes(body));
             var result = mvc.perform(b).andReturn();
             var resp = result.getResponse();
+            if (resp.getCookie("LINLI_RECOVERY") != null) device = resp.getCookie("LINLI_RECOVERY");
             String raw = resp.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
             assertEquals(expected, resp.getStatus(), path + " " + raw);
             if (result.getRequest().getSession(false) != null)

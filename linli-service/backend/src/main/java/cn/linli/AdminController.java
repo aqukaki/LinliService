@@ -143,6 +143,8 @@ values(?,?,?,?,?,'ACTIVE',true)
                 note,
                 role,
                 id);
+        if ("PENDING".equals(old) && "ACTIVE".equals(next))
+            db.exec("update recovery_device set session_version=session_version+1 where user_id=? and session_version=?", id, row.num("sessionVersion"));
         db.event(a.id(), a.role(), "ACCOUNT", id, action.toUpperCase(Locale.ROOT), old, next, note);
         return user(id);
     }
@@ -154,7 +156,7 @@ values(?,?,?,?,?,'ACTIVE',true)
                 db.query(
                                 """
 select e.*,u.name as actor_name from operation_event e join sys_user u on e.actor_id=u.id
-where target_type in ('ACCOUNT','BUILDING','HOUSE','DICTIONARY')
+where target_type in ('ACCOUNT','BUILDING','HOUSE','DICTIONARY','FACILITY')
 """)
                         .eq(q, "targetType", "target_type")
                         .eq(q, "targetId", "target_id")
