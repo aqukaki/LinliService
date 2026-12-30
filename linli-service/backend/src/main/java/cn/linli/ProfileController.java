@@ -24,7 +24,7 @@ class ProfileController extends Business {
     @PostMapping("/me/username")
     @Transactional
     Api username(@RequestBody Input in) {
-        long id = resident().id();
+        long id = User.require("RESIDENT", "STAFF").id();
         Row user = db.lock("sys_user", id);
         in.version(user);
         if (!passwords.matches(in.password("password"), user.str("passwordHash")))
@@ -39,7 +39,7 @@ class ProfileController extends Business {
     @PostMapping("/me/avatar")
     @Transactional
     Api upload(@RequestParam MultipartFile file) {
-        long id = resident().id();
+        long id = User.require("RESIDENT", "STAFF").id();
         byte[] image = PhotoController.normalize(file);
         db.lock("sys_user", id);
         db.exec("delete from profile_avatar where user_id=?", id);
@@ -70,13 +70,13 @@ class ProfileController extends Business {
                 db.find(
                         "select id,requested_name,status,reason from name_request where user_id=?"
                             + " order by id desc limit 1",
-                        resident().id()));
+                        User.require("RESIDENT", "STAFF").id()));
     }
 
     @PostMapping("/me/name-request")
     @Transactional
     Api request(@RequestBody Input in) {
-        long id = resident().id();
+        long id = User.require("RESIDENT", "STAFF").id();
         Row u = db.lock("sys_user", id);
         String name = in.text("name", 40);
         if (name.equals(u.str("name"))) throw Problem.invalid("name");
@@ -89,7 +89,7 @@ class ProfileController extends Business {
                 name);
         db.exec(
                 "insert into notification(recipient_id,category,summary,link) select"
-                    + " u.id,'待办','居民姓名修改待审核','/a/users' from sys_user u join sys_role r on"
+                    + " u.id,'待办','姓名修改待审核','/a/users' from sys_user u join sys_role r on"
                     + " r.id=u.role_id where r.code='ADMIN' and u.status='ACTIVE'");
         event("ACCOUNT", id, "NAME_REQUEST", null, "PENDING", null);
         return mine();
@@ -118,7 +118,7 @@ class ProfileController extends Business {
         if (approve) {
             user.status("ACTIVE");
             if (!request.str("originalName").equals(user.str("name")))
-                throw new Problem(409, "STALE", "原姓名已变更，请驳回并让居民重新申请");
+                throw new Problem(409, "STALE", "原姓名已变更，请驳回并让本人重新申请");
             db.exec(
                     "update sys_user set name=?,version=version+1 where id=?",
                     request.str("requestedName"),

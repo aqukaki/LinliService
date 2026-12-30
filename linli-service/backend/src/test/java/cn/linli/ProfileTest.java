@@ -1,6 +1,7 @@
 package cn.linli;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.Transactional;
@@ -124,7 +125,16 @@ class ProfileTest extends ApiTest {
     body.put("username", "new_resident");
     r.post("/me/username", body);
     assertEquals("new_resident", r.get("/me").get("username").asText());
-    s.call("POST", "/me/username", body, 403);
+    var staffBody =
+        data(
+            "username",
+            "new_staff",
+            "version",
+            s.get("/me").get("version").asInt(),
+            "password",
+            PASSWORD);
+    s.post("/me/username", staffBody);
+    assertEquals("new_staff", s.get("/me").get("username").asText());
     var name = data("name", "新名字");
     var id = r.post("/me/name-request", name).get("id").asText();
     assertNotEquals("新名字", r.get("/me").get("name").asText());
@@ -134,6 +144,23 @@ class ProfileTest extends ApiTest {
     id = r.post("/me/name-request", name).get("id").asText();
     a.post("/admin/name-requests/" + id, data("decision", "APPROVE"));
     assertEquals("新名字", r.get("/me").get("name").asText());
+    var staffName = s.post("/me/name-request", data("name", "王社工")).get("id").asText();
+    a.post("/admin/name-requests/" + staffName, data("decision", "APPROVE"));
+    assertEquals("王社工", s.get("/me").get("name").asText());
+    var out = new java.io.ByteArrayOutputStream();
+    javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8, 8, 1), "png", out);
+    var avatar =
+        multipart("/api/v1/me/avatar")
+            .file(
+                new org.springframework.mock.web.MockMultipartFile(
+                    "file", "avatar.png", "image/png", out.toByteArray()));
+    var uploaded =
+        mvc.perform(avatar.session(s.session).header("X-CSRF-TOKEN", s.token))
+            .andReturn()
+            .getResponse();
+    assertEquals(200, uploaded.getStatus());
+    assertEquals(
+        1, db.count("select count(*) from profile_avatar where user_id=?", s.me.get("id").asText()));
     var assist = data("userId", r.me.get("id").asText(), "password", PASSWORD);
     s.call("POST", "/me/recovery", assist, 403);
     assertTrue(a.post("/me/recovery", assist).asText().length() > 20);
