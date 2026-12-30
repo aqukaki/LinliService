@@ -16,7 +16,6 @@ import {
   PanelLeft,
   House,
   Users,
-  Contact,
   ChartColumn,
   Layers,
   ScrollText,
@@ -59,7 +58,6 @@ const navs = {
     ['/r', '首页', House],
     ['/r/neighbors', '邻里', HeartHandshake],
     ['/r/mine', '我的事项', ClipboardList],
-    ['/profile', '我的', Contact],
   ],
 }
 const nav = computed(() => navs[u.value?.role])
@@ -94,7 +92,7 @@ async function password() {
 <template>
   <header :class="{ collapsed }">
     <div class="wrap bar">
-      <RouterLink class="brand" :to="home[u.role]"><img src="/logo.svg?v=blue" alt="" />邻里通</RouterLink>
+      <RouterLink class="brand" :to="home[u.role]"><img src="/logo.svg?v=garden" alt="" />邻里通</RouterLink>
       <button
         class="plain rail-toggle"
         :aria-expanded="!collapsed"
@@ -116,7 +114,7 @@ async function password() {
       </nav>
       <BellLink v-if="!u.mustChangePassword" />
       <SeniorMode />
-      <RouterLink to="/profile" class="identity" :aria-label="u.name + '，个人资料'"><MediaImage v-if="u.avatarId" class="user-avatar" :path="'/avatars/'+u.avatarId" alt=""/><UserRound v-else/><span>{{ u.name }}</span></RouterLink>
+      <RouterLink to="/profile" class="identity" title="个人资料" :aria-label="u.name + '，个人资料'"><MediaImage v-if="u.avatarId" class="user-avatar" :path="'/avatars/'+u.avatarId" alt=""/><UserRound v-else/><span>{{ u.name }}</span></RouterLink>
       <button class="plain" @click="logout" aria-label="退出登录" title="退出登录"><LogOut /></button>
     </div>
   </header>

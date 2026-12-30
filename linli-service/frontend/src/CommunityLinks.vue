@@ -69,7 +69,7 @@ const defaults = props.links ? [] : communityServices(useAuth().user.role)
   background: color-mix(in srgb, currentColor 11%, var(--surface));
   width: 40px;
   height: 40px;
-  border-radius: var(--r-md);
+  border-radius: 50%;
 }
 .bubble svg {
   width: 22px;

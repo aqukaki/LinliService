@@ -158,6 +158,11 @@ create table if not exists direct_message (
  check(sender_id<>recipient_id), unique(sender_id,request_id),
  index idx_dm_pair(sender_id,recipient_id,id), index idx_dm_unread(recipient_id,read_at,sender_id)
 );
+create table if not exists chat_clear (
+ owner_id bigint not null, peer_id bigint not null, last_id bigint not null,
+ primary key(owner_id,peer_id), check(owner_id<>peer_id),
+ foreign key(owner_id) references sys_user(id), foreign key(peer_id) references sys_user(id)
+);
 create table if not exists profile_avatar (
  id bigint auto_increment primary key, user_id bigint not null unique, content mediumblob not null,
  foreign key(user_id) references sys_user(id)

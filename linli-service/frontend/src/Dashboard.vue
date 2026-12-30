@@ -27,15 +27,15 @@ const date = new Intl.DateTimeFormat('zh-CN', {
 }).format(new Date())
 const chat = inject('unreadChat')
 const quick = [
-  ['便民报修', Wrench, 'repairs', '/tickets?kind=REPAIR', '提交维修需求'],
-  ['投诉建议', MessagesSquare, 'feedback', '/tickets?kind=FEEDBACK', '反馈社区问题'],
-  ['访客预约', UserRoundPlus, 'visits', '/visits?displayStatus=PENDING', '登记来访信息'],
+  ['便民报修', Wrench, 'repairs', '/tickets?kind=REPAIR', '家里或楼道哪里坏了？', '提交维修需求'],
+  ['投诉建议', MessagesSquare, 'feedback', '/tickets?kind=FEEDBACK', '说说你的想法', '反馈社区问题'],
+  ['访客预约', UserRoundPlus, 'visits', '/visits?displayStatus=PENDING', '给来访的亲友登记', '登记来访信息'],
   ...(staff
     ? [['闲置物品', Package, 'items', '/items?status=PENDING', '待审核']]
     : [
-        ['社区活动', CalendarDays, 'activities', '', '发现身边活动'],
-        ['闲置物品', Package, 'items', '', '分享闲置好物'],
-        ['社区公告', Megaphone, 'notices', '', '查看全部通知'],
+        ['社区活动', CalendarDays, 'activities', '', '和邻居一起参加活动', '发现身边活动'],
+        ['闲置物品', Package, 'items', '', '给闲置好物找个新家', '分享闲置好物'],
+        ['社区公告', Megaphone, 'notices', '', '看看小区的新消息', '查看全部通知'],
       ]),
 ]
 function link(k) {
@@ -55,15 +55,17 @@ const tones = {
   items: 'pink',
   notices: 'blue',
 }
-function matches({ name, hint }) {
-  return name.includes(query.value.trim()) || hint.includes(query.value.trim())
+function matches({ name, hint, keywords = '' }) {
+  const term = query.value.trim()
+  return [name, hint, keywords].some(text => text.includes(term))
 }
 const shownQuick = computed(() =>
   quick
-    .map(([name, icon, key, , hint], index) => ({
+    .map(([name, icon, key, , hint, keywords], index) => ({
       name,
       icon,
       hint,
+      keywords,
       to: link(key),
       tone: tones[key],
       count: staff ? (data.value?.counts[index] ?? '—') : null,
@@ -119,8 +121,8 @@ onMounted(load)
       </div>
     </div>
     <div class="hero">
-      <img src="/logo.svg?v=blue" alt="" width="48" height="48" />
-      <h1>{{ staff ? '社区工作台' : '你好，' + u.name }}</h1>
+      <img src="/neighborhood.svg" alt="" />
+      <h1>{{ staff ? '社区工作台' : '欢迎回家，' + u.name }}</h1>
       <form class="service-search" role="search" @submit.prevent="openMatch">
         <Search aria-hidden="true" />
         <input
@@ -222,19 +224,41 @@ onMounted(load)
   height: 18px;
 }
 .hero {
-  text-align: center;
-  margin: clamp(36px, 7vh, 90px) auto 40px;
+  position: relative;
+  isolation: isolate;
+  margin: 20px auto 28px;
+  padding: 30px 4%;
+  border-radius: 24px;
+  background: linear-gradient(110deg, var(--tint), #fff1d6);
+}
+@media (prefers-color-scheme: dark) {
+  .hero {
+    background: linear-gradient(110deg, var(--tint), #393728);
+  }
+  .hero img, .auth-mark {
+    filter: brightness(.82);
+  }
+}
+.hero img {
+  position: absolute;
+  z-index: -1;
+  width: 42%;
+  bottom: 0;
+  right: 1%;
+  max-height: 100%;
 }
 .hero h1 {
   font-size: 1.875rem;
-  margin: 10px 0 24px;
+  margin: 0 0 18px;
+  max-width: 58%;
+  overflow-wrap: anywhere;
 }
 .service-search {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: auto;
-  width: min(100%, 680px);
+  background: var(--surface);
+  width: 56%;
   padding: 4px 7px 4px 18px;
   border: 1px solid var(--edge);
   border-radius: var(--r-lg);
@@ -307,15 +331,25 @@ onMounted(load)
 }
 @media (max-width: 48rem) {
   .hero {
-    margin: 24px auto;
+    margin: 14px auto 22px;
+    padding: 20px 14px 14px;
   }
   .hero h1 {
-    font-size: 1.5rem;
-    margin: 6px 0 16px;
+    font-size: 1.25rem;
+    min-height: 44px;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
   }
   .hero img {
-    width: 40px;
-    height: 40px;
+    bottom: 74px;
+    max-height: 72px;
+  }
+  .service-search {
+    width: 100%;
+  }
+  .service-search input {
+    min-height: 44px;
   }
   .dash-tools .actions a {
     padding: 7px 10px;

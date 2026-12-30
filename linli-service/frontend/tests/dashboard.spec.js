@@ -36,6 +36,8 @@ test('桌面侧栏收起后可继续导航，搜索可筛选并进入服务', as
 
   const search = page.getByRole('searchbox', { name: '搜索社区服务' })
   const links = page.locator('.service-grid a')
+  await search.fill('维修')
+  await expect(links).toHaveCount(1)
   await search.fill('预约')
   await expect(links).toHaveCount(2)
   await search.fill('不存在的服务')
@@ -44,4 +46,16 @@ test('桌面侧栏收起后可继续导航，搜索可筛选并进入服务', as
   await search.fill('互助')
   await search.press('Enter')
   await expect(page).toHaveURL('/r/help')
+})
+
+test('居民通过姓名进入个人资料，主导航保留我的事项', async ({ page }) => {
+  await login(page, 'resident')
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 812 })
+    await expect(page.locator('header a[href="/profile"]')).toHaveCount(1)
+    await expect(page.getByRole('link', { name: '我的事项', exact: true })).toBeInViewport()
+    await page.getByRole('link', { name: /个人资料/ }).click()
+    await expect(page.getByRole('heading', { name: '个人资料' })).toBeVisible()
+    await page.getByRole('link', { name: '首页', exact: true }).click()
+  }
 })

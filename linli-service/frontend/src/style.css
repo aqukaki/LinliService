@@ -12,28 +12,28 @@ html {
     "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   --el-font-family: inherit;
-  --ink: #1b1b1d;
-  --accent: #0966dc;
-  --accent-strong: #0051bf;
-  --muted: #686970;
+  --ink: #293c34;
+  --accent: #216850;
+  --accent-strong: #164d3d;
+  --muted: #596a61;
   --surface: #fff;
-  --canvas: #f7f7f8;
-  --line: #e6e6e9;
-  --edge: #d6d6da;
-  --tint: #eaf3ff;
+  --canvas: #f6f5ed;
+  --line: #e2e6db;
+  --edge: #c8d2c6;
+  --tint: #e1f1e6;
   --on-accent: #fff;
   --error: #c5333c;
   --warning: #a65a04;
-  --blue: #087aff;
-  --cyan: #008caf;
-  --teal: #009668;
-  --orange: #e87312;
-  --violet: #8348e8;
-  --pink: #db4184;
+  --blue: #356b91;
+  --cyan: #167782;
+  --teal: #247558;
+  --orange: #b95825;
+  --violet: #795a99;
+  --pink: #b44959;
   --r-xs: 5px;
   --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 12px;
+  --r-md: 12px;
+  --r-lg: 18px;
   --shade: 0 1px 3px #17171c08;
   --shade-lift: 0 3px 12px #17171c0e;
   color: var(--ink);
@@ -44,16 +44,16 @@ html {
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --surface: #212123;
-    --canvas: #18181a;
+    --surface: #202e28;
+    --canvas: #17221e;
     --ink: #f7f7f8;
-    --muted: #b4b4bd;
-    --accent: #69afff;
-    --accent-strong: #99c8ff;
-    --on-accent: #071c36;
-    --tint: #1a3656;
-    --line: #37373c;
-    --edge: #505057;
+    --muted: #b9c7be;
+    --accent: #8dd9b2;
+    --accent-strong: #b1e9cd;
+    --on-accent: #102d23;
+    --tint: #28483b;
+    --line: #374940;
+    --edge: #56685f;
     --error: #ff858d;
     --warning: #ffc06e;
     --blue: #58a1ff;
@@ -280,10 +280,8 @@ small,
 }
 .auth-mark {
   display: block;
-  width: 58px;
-  margin: 0 auto 20px;
-  box-shadow: 0 5px 15px #027aff29;
-  border-radius: 13px;
+  width: min(78%, 260px);
+  margin: 0 auto 16px;
 }
 .auth-form {
   gap: 20px;
@@ -302,11 +300,6 @@ small,
 .auth-form .primary {
   margin-top: 4px;
   gap: 10px;
-  background: var(--ink);
-  color: var(--surface);
-}
-.auth-form .primary:hover {
-  background: color-mix(in srgb, var(--ink) 86%, var(--surface));
 }
 .auth-form .center {
   margin-top: -10px;
@@ -374,6 +367,11 @@ nav {
   color: var(--ink);
   min-height: 44px;
   font-size: 1rem;
+}
+.identity.router-link-exact-active {
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: var(--r-md);
 }
 .identity span {
   overflow: hidden;

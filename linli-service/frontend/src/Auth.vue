@@ -57,11 +57,11 @@ async function submit() {
 <template>
   <main class="welcome">
     <div class="auth-bar">
-      <div class="brand"><img src="/logo.svg?v=blue" alt="" />邻里通</div>
+      <div class="brand"><img src="/logo.svg?v=garden" alt="" />邻里通</div>
       <SeniorMode />
     </div>
     <div class="auth-wrap">
-      <img class="auth-mark" src="/logo.svg?v=blue" alt="" />
+      <img class="auth-mark" src="/neighborhood.svg" alt="" />
       <Forgot v-if="route.path === '/forgot'" :initial="form.username" @reset="form.username = $event" />
       <form v-else class="auth-form" @submit.prevent="submit">
         <div class="auth-title">

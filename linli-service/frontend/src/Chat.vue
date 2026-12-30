@@ -10,6 +10,7 @@ import {
   Check,
   PencilLine,
   ShieldCheck,
+  Trash2,
 } from 'lucide-vue-next'
 import { send, useAuth, dateTime, warn } from './api'
 import MediaImage from './MediaImage.vue'
@@ -96,6 +97,28 @@ async function open(p) {
   loading.value = true
   await sync(true)
 }
+const clearDialog = ref()
+const clearing = ref(false)
+let clearLast
+function confirmClear() {
+  clearLast = rows.value.at(-1).id
+  clearDialog.value.showModal()
+}
+async function clearHistory() {
+  const id = peer.value.id
+  clearing.value = true
+  try {
+    await send('/chat/' + id + '/clear', { last: clearLast })
+    clearDialog.value?.close()
+    if (peer.value?.id === id) back()
+    directory()
+  } catch (e) {
+    clearDialog.value?.close()
+    warn(e.message)
+  } finally {
+    clearing.value = false
+  }
+}
 function atEnd() {
   const el = log.value
   return el && el.scrollHeight - el.clientHeight - el.scrollTop < 60
@@ -117,6 +140,13 @@ async function sync(force = false, older = false) {
     typing.value = page.typing
     const end = atEnd(),
       height = log.value.scrollHeight
+    // A different tab may have cleared part or all of the cached thread.
+    if (rows.value.length && BigInt(rows.value[0].id) <= BigInt(page.clearedThrough)) {
+      rows.value = rows.value.filter(m => BigInt(m.id) > BigInt(page.clearedThrough))
+      more.value = false
+      pending.value = false
+      if (older) return sync(true)
+    }
     const changed = rows.value.at(-1)?.id !== page.records.at(-1)?.id
     const all = new Map(rows.value.map((m) => [m.id, m]))
     for (const m of page.records) all.set(m.id, m)
@@ -132,7 +162,7 @@ async function sync(force = false, older = false) {
     if (seq !== threadSeq) return
     if (older) log.value.scrollTop += log.value.scrollHeight - height
     else if (force || end) await bottom()
-    else if (changed) pending.value = true
+    else if (changed && rows.value.length) pending.value = true
     if (
       !document.hidden &&
       (older || atEnd()) &&
@@ -289,7 +319,17 @@ onUnmounted(() => {
           <small v-if="typing" class="writing" role="status">对方正在输入<i></i><i></i><i></i></small>
           <small v-else>{{ label(peer) }} · {{ peer.id }}</small>
         </div>
+        <button v-if="rows.length" class="plain dm-clear" aria-label="删除聊天记录"
+          title="删除聊天记录" :disabled="busy || clearing" @click="confirmClear"><Trash2 /></button>
       </div>
+      <dialog ref="clearDialog" aria-labelledby="clear-title" @cancel="clearing && $event.preventDefault()">
+        <h3 id="clear-title">删除与{{ peer.name }}的聊天记录？</h3>
+        <p>删除后，你将无法再查看这些消息。对方仍可查看自己保留的记录。双方都删除的消息会被永久清除。</p>
+        <div class="actions">
+          <button autofocus :disabled="clearing" @click="clearDialog.close()">取消</button>
+          <button class="dm-confirm" :disabled="clearing" @click="clearHistory">{{ clearing ? '删除中…' : '确认删除' }}</button>
+        </div>
+      </dialog>
       <div ref="log" role="log" aria-label="聊天记录" class="dm-log" @scroll="atEnd() && (pending = false)">
         <button class="older" v-if="more" @click="sync(false, true)">查看更早消息</button>
         <p v-if="loading" class="empty">正在加载聊天记录…</p>
@@ -558,6 +598,16 @@ onUnmounted(() => {
   border-bottom: 1px solid var(--line);
   padding: 12px;
   gap: 12px;
+}
+.dm-heading > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dm-clear {
+  margin-left: auto;
+}
+.dm-clear, .dm-confirm {
+  color: var(--error);
 }
 .dm-heading h3 {
   max-height: 3em;

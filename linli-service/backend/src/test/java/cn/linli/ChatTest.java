@@ -52,6 +52,33 @@ class ChatTest extends ApiTest {
     }
 
     @Test
+    void clearOnlyPurgesSharedHistory() throws Exception {
+        var r = login("resident");
+        var n = login("neighbor");
+        var s = login("staff");
+        String rp = "/chat/" + r.me.get("id").asText(), np = "/chat/" + n.me.get("id").asText();
+        String first = r.post(np, data("body", "旧消息", "requestId", "first")).asText();
+        var clear = data("last", first);
+        s.call("POST", rp + "/clear", clear, 404);
+        n.post(rp + "/clear", clear);
+        assertEquals(0, n.get("/chat/unread").asInt());
+        assertFalse(n.get("/chat/people").toString().contains("旧消息"));
+        assertEquals(0, n.get(rp).get("records").size());
+        assertEquals(1, r.get(np).get("records").size());
+        assertEquals(0, n.post(rp + "/read", data("first", first, "last", first)).asInt());
+        String next = n.post(rp, data("body", "新消息", "requestId", "next")).asText();
+        assertEquals(1, n.get(rp).get("records").size());
+        assertEquals(2, r.get(np).get("records").size());
+        r.post(np + "/clear", data("last", next));
+        assertEquals(0, db.count("select count(*) from direct_message where id=?", first));
+        assertEquals("新消息", n.get(rp).at("/records/0/body").asText());
+        assertEquals(0, r.get(np).get("records").size());
+        n.post(rp + "/clear", data("last", next));
+        n.post(rp + "/clear", clear);
+        assertEquals(0, db.count("select count(*) from direct_message where id=?", next));
+    }
+
+    @Test
     void peersAndPaging() throws Exception {
         var r = login("resident");
         var n = login("neighbor");

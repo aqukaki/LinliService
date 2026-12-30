@@ -57,7 +57,8 @@ class ChatController extends Business {
                 db.count(
                         "select count(*) from direct_message m join sys_user u on u.id=m.sender_id"
                                 + " join sys_role r on r.id=u.role_id where m.recipient_id=? and"
-                                + " m.read_at is null and "
+                                + " m.read_at is null and not exists (select 1 from chat_clear c"
+                                + " where c.owner_id=m.recipient_id and c.peer_id=m.sender_id and c.last_id>=m.id) and "
                                 + ACTIVE,
                         viewer().id()));
     }
@@ -71,13 +72,16 @@ class ChatController extends Business {
                         """
 select u.id,u.name,r.code as role,m.created_at,left(m.body,60) as preview,
 (select id from profile_avatar where user_id=u.id) as avatar_id,
-  (select count(*) from direct_message d where d.sender_id=u.id and d.recipient_id=? and d.read_at is null) as unread
+  (select count(*) from direct_message d where d.sender_id=u.id and d.recipient_id=? and d.read_at is null
+    and not exists (select 1 from chat_clear c where c.owner_id=d.recipient_id and c.peer_id=d.sender_id and c.last_id>=d.id)) as unread
 from sys_user u join sys_role r on r.id=u.role_id
 left join (
   select peer,max(message_id) as latest from (
-    select recipient_id as peer,id as message_id from direct_message where sender_id=?
+    select recipient_id as peer,id as message_id from direct_message d where sender_id=?
+      and not exists (select 1 from chat_clear c where c.owner_id=d.sender_id and c.peer_id=d.recipient_id and c.last_id>=d.id)
     union all
-    select sender_id as peer,id as message_id from direct_message where recipient_id=?
+    select sender_id as peer,id as message_id from direct_message d where recipient_id=?
+      and not exists (select 1 from chat_clear c where c.owner_id=d.recipient_id and c.peer_id=d.sender_id and c.last_id>=d.id)
   ) both_sides group by peer
 ) recent on recent.peer=u.id
 left join direct_message m on m.id=recent.latest
@@ -98,24 +102,56 @@ where u.id<>? and (m.id is not null or r.code='STAFF' or u.name=?) and
             @RequestParam(defaultValue = "9223372036854775807") long before) {
         long me = viewer().id();
         checkPeer(me, peer);
+        long cleared = clearedThrough(me, peer);
         var rows =
                 db.list(
                         """
                         select id,sender_id,body,created_at,read_at from direct_message
                         where ((sender_id=? and recipient_id=?) or (sender_id=? and recipient_id=?))
-                        and id<? order by id desc limit 41
+                        and id>? and id<? order by id desc limit 41
                         """,
                         me,
                         peer,
                         peer,
                         me,
+                        cleared,
                         before);
         boolean more = rows.size() > 40;
         if (more) rows.removeLast();
         Collections.reverse(rows);
         Typing signal = typing.get(peer);
         boolean writing = signal != null && signal.peer() == me && signal.until() > clock.millis();
-        return Api.ok(Map.of("records", rows, "more", more, "typing", writing));
+        return Api.ok(Map.of("records", rows, "more", more, "typing", writing, "clearedThrough", Long.toString(cleared)));
+    }
+
+    private void lockPair(long me, long peer) {
+        db.lock("sys_user", Math.min(me, peer)).status("ACTIVE");
+        db.lock("sys_user", Math.max(me, peer)).status("ACTIVE");
+        checkPeer(me, peer);
+    }
+
+    private long clearedThrough(long owner, long peer) {
+        return db.count("select coalesce(max(last_id),0) from chat_clear where owner_id=? and peer_id=?",
+                owner, peer);
+    }
+
+    @PostMapping("/{peer}/clear")
+    @Transactional
+    Api clear(@PathVariable long peer, @RequestBody Input in) {
+        long me = viewer().id(), last = in.id("last");
+        lockPair(me, peer);
+        // Only clear through the message shown when the user opened the confirmation.
+        if (last <= clearedThrough(me, peer)) return Api.ok(true);
+        String pair = "((sender_id=? and recipient_id=?) or (sender_id=? and recipient_id=?))";
+        db.one("select id from direct_message where id=? and " + pair, last, me, peer, peer, me);
+        if (db.exec("update chat_clear set last_id=? where owner_id=? and peer_id=?", last, me, peer) == 0) {
+            db.exec("insert into chat_clear(owner_id,peer_id,last_id) values(?,?,?)", me, peer, last);
+        }
+        long shared = Math.min(last, clearedThrough(peer, me));
+        if (shared > 0) {
+            db.exec("delete from direct_message where id<=? and " + pair, shared, me, peer, peer, me);
+        }
+        return Api.ok(true);
     }
 
     @PostMapping("/{peer}")
@@ -123,9 +159,7 @@ where u.id<>? and (m.id is not null or r.code='STAFF' or u.name=?) and
     Api post(@PathVariable long peer, @RequestBody Input in) {
         long me = viewer().id();
         String body = in.text("body", 1000), key = in.text("requestId", 64);
-        db.lock("sys_user", Math.min(me, peer)).status("ACTIVE");
-        db.lock("sys_user", Math.max(me, peer)).status("ACTIVE");
-        checkPeer(me, peer);
+        lockPair(me, peer);
         stopTyping(me, peer);
         Row prior =
                 db.find(
@@ -158,10 +192,11 @@ where u.id<>? and (m.id is not null or r.code='STAFF' or u.name=?) and
         return Api.ok(
                 db.exec(
                         "update direct_message set read_at=? where sender_id=? and recipient_id=?"
-                                + " and read_at is null and id between ? and ?",
+                                + " and read_at is null and id>? and id between ? and ?",
                         now(),
                         peer,
                         me,
+                        clearedThrough(me, peer),
                         in.id("first"),
                         in.id("last")));
     }
