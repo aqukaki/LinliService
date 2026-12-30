@@ -463,7 +463,7 @@ onMounted(() => {
 .description {
   margin: 20px 0;
   padding: 17px;
-  border-radius: 13px;
+  border-radius: var(--r-md);
   background: var(--canvas);
   line-height: 1.8;
 }
@@ -493,9 +493,9 @@ article {
   margin-top: 4px;
 }
 .review {
-  background: color-mix(in srgb, orange 14%, var(--surface));
+  background: color-mix(in srgb, var(--warning) 14%, var(--surface));
   color: var(--warning);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   padding: 15px;
   margin-bottom: 18px;
 }

@@ -257,13 +257,17 @@ onMounted(() => {
 .tabs button {
   background: transparent;
   border: 0;
+  border-radius: var(--r-xs);
   color: var(--muted);
   padding-inline: 12px;
 }
 .tabs button[aria-pressed='true'] {
   background: var(--surface);
   color: var(--accent);
-  box-shadow: var(--shade);
+  font-weight: 650;
+  box-shadow:
+    0 1px 3px #0f1b2d1f,
+    0 0 0 1px var(--line);
 }
 @media (max-width: 68rem) {
   .tabs:has(button) {

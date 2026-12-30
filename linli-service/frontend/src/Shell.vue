@@ -13,6 +13,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { ref, computed, provide } from 'vue'
 import { LogOut, UserRound } from 'lucide-vue-next'
 import {
+  PanelLeft,
   House,
   Users,
   Contact,
@@ -34,6 +35,7 @@ const auth = useAuth(),
   router = useRouter(),
   u = computed(()=>auth.user),
   route = useRoute()
+const collapsed = ref(false)
 const unreadChat=ref(0)
 provide('unreadChat', unreadChat)
 const phone = ref(u.value.phone),
@@ -90,21 +92,30 @@ async function password() {
 }
 </script>
 <template>
-  <header>
+  <header :class="{ collapsed }">
     <div class="wrap bar">
-      <RouterLink class="brand" :to="home[u.role]"><img src="/logo.svg?v=sky" alt="" />邻里通</RouterLink>
+      <RouterLink class="brand" :to="home[u.role]"><img src="/logo.svg?v=blue" alt="" />邻里通</RouterLink>
+      <button
+        class="plain rail-toggle"
+        :aria-expanded="!collapsed"
+        :aria-label="collapsed ? '展开侧栏' : '收起侧栏'"
+        :title="collapsed ? '展开侧栏' : '收起侧栏'"
+        @click="collapsed = !collapsed"
+      ><PanelLeft /></button>
       <nav aria-label="主导航" v-if="!u.mustChangePassword">
         <RouterLink
           v-for="[path, text, icon] of nav"
+          :key="path"
           :to="path"
+          :title="text"
           :class="{
             active: route.path === path || (path !== home[u.role] && route.path.startsWith(path + '/')),
           }"
-          ><component :is="icon" />{{ text }}</RouterLink
+          ><component :is="icon" /><span>{{ text }}</span></RouterLink
         >
       </nav>
-      <SeniorMode />
       <BellLink v-if="!u.mustChangePassword" />
+      <SeniorMode />
       <RouterLink to="/profile" class="identity" :aria-label="u.name + '，个人资料'"><MediaImage v-if="u.avatarId" class="user-avatar" :path="'/avatars/'+u.avatarId" alt=""/><UserRound v-else/><span>{{ u.name }}</span></RouterLink>
       <button class="plain" @click="logout" aria-label="退出登录" title="退出登录"><LogOut /></button>
     </div>

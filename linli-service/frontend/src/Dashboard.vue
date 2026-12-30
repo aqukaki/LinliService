@@ -1,7 +1,8 @@
 <script setup>
-import { onMounted, ref, inject } from "vue";
+import { onMounted, ref, inject, computed } from 'vue'
 import {
   MessageCircle,
+  Search,
   Wrench,
   MessagesSquare,
   UserRoundPlus,
@@ -10,289 +11,271 @@ import {
   Megaphone,
   ChevronRight,
   ClipboardList,
-} from "lucide-vue-next";
-import { useAuth, send, dateTime } from "./api";
+} from 'lucide-vue-next'
+import { useAuth, send, dateTime } from './api'
+import { useRouter } from 'vue-router'
+import { communityServices } from './communityServices'
 import CommunityLinks from './CommunityLinks.vue'
-import { label } from "./labels";
+import { label } from './labels'
 const u = useAuth().user,
-  staff = u.role === "STAFF";
-const date = new Intl.DateTimeFormat("zh-CN", {
-  month: "long",
-  day: "numeric",
-  weekday: "long",
-  timeZone: "Asia/Shanghai",
-}).format(new Date());
-const chat=inject('unreadChat')
+  staff = u.role === 'STAFF'
+const date = new Intl.DateTimeFormat('zh-CN', {
+  month: 'long',
+  day: 'numeric',
+  weekday: 'long',
+  timeZone: 'Asia/Shanghai',
+}).format(new Date())
+const chat = inject('unreadChat')
 const quick = [
-  ["便民报修", Wrench, "repairs", "/tickets?kind=REPAIR", "提交维修需求"],
-  [
-    "投诉建议",
-    MessagesSquare,
-    "feedback",
-    "/tickets?kind=FEEDBACK",
-    "反馈社区问题",
-  ],
-  [
-    "访客预约",
-    UserRoundPlus,
-    "visits",
-    "/visits?displayStatus=PENDING",
-    "登记来访信息",
-  ],
+  ['便民报修', Wrench, 'repairs', '/tickets?kind=REPAIR', '提交维修需求'],
+  ['投诉建议', MessagesSquare, 'feedback', '/tickets?kind=FEEDBACK', '反馈社区问题'],
+  ['访客预约', UserRoundPlus, 'visits', '/visits?displayStatus=PENDING', '登记来访信息'],
   ...(staff
-    ? [["闲置物品", Package, "items", "/items?status=PENDING", "待审核"]]
+    ? [['闲置物品', Package, 'items', '/items?status=PENDING', '待审核']]
     : [
-        ["社区活动", CalendarDays, "activities", "", "发现身边活动"],
-        ["闲置物品", Package, "items", "", "分享闲置好物"],
-        ["社区公告", Megaphone, "notices", "", "查看全部通知"],
+        ['社区活动', CalendarDays, 'activities', '', '发现身边活动'],
+        ['闲置物品', Package, 'items', '', '分享闲置好物'],
+        ['社区公告', Megaphone, 'notices', '', '查看全部通知'],
       ]),
-];
+]
 function link(k) {
-  if (staff)
-    return (k === "items" ? "/s/items" : "/s/tasks/" + k) + "?status=PENDING";
-  if (k === "notices") return "/r/notices";
-  if (["activities", "items"].includes(k)) return "/r/neighbors/" + k;
-  return "/r/mine/" + k + "?new=1";
+  if (staff) return (k === 'items' ? '/s/items' : '/s/tasks/' + k) + '?status=PENDING'
+  if (k === 'notices') return '/r/notices'
+  if (['activities', 'items'].includes(k)) return '/r/neighbors/' + k
+  return '/r/mine/' + k + '?new=1'
+}
+const query = ref('')
+const router = useRouter()
+const community = communityServices(u.role)
+const tones = {
+  repairs: 'blue',
+  feedback: 'teal',
+  visits: 'violet',
+  activities: 'orange',
+  items: 'pink',
+  notices: 'blue',
+}
+function matches({ name, hint }) {
+  return name.includes(query.value.trim()) || hint.includes(query.value.trim())
+}
+const shownQuick = computed(() =>
+  quick
+    .map(([name, icon, key, , hint], index) => ({
+      name,
+      icon,
+      hint,
+      to: link(key),
+      tone: tones[key],
+      count: staff ? (data.value?.counts[index] ?? '—') : null,
+    }))
+    .filter(matches),
+)
+const shownCommunity = computed(() => community.filter(matches))
+const resultCount = computed(() => shownQuick.value.length + shownCommunity.value.length)
+function openMatch() {
+  if (resultCount.value === 1) router.push((shownQuick.value[0] ?? shownCommunity.value[0]).to)
 }
 const data = ref(null),
-  error = ref("");
+  error = ref('')
 async function load() {
-  error.value = "";
+  error.value = ''
   try {
     const [news, repairs, feedback, ...totals] = await Promise.all([
-      send("/notices?status=PUBLISHED&size=4"),
-      ...["REPAIR", "FEEDBACK"].map((k) =>
-        send("/tickets?size=4&kind=" + k + (staff ? "&status=PROCESSING" : "")),
+      send('/notices?status=PUBLISHED&size=4'),
+      ...['REPAIR', 'FEEDBACK'].map((k) =>
+        send('/tickets?size=4&kind=' + k + (staff ? '&status=PROCESSING' : '')),
       ),
       ...(staff
         ? quick.map(([, , k, url]) =>
-            send(
-              url +
-                (url.includes("kind=") ? "&status=PENDING" : "") +
-                "&size=1",
-            ),
+            send(url + (url.includes('kind=') ? '&status=PENDING' : '') + '&size=1'),
           )
         : []),
-    ]);
+    ])
     const tickets = [...repairs.records, ...feedback.records]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, 4);
+      .slice(0, 4)
     data.value = {
       news: news.records,
       tickets,
       counts: totals.map((t) => t.total),
-    };
+    }
   } catch (e) {
-    error.value = e.message;
+    error.value = e.message
   }
 }
-onMounted(load);
+onMounted(load)
 </script>
 <template>
-  <div class="hero">
-    <div class="copy">
+  <div class="dashboard">
+    <div class="row dash-tools">
       <span class="today"><CalendarDays />{{ date }}</span>
-      <h1>{{ staff ? "社区工作台" : "你好，" + u.name }}</h1>
-      <p>
-        {{
-          staff
-            ? "查看社区待办，跟进居民的每一份诉求。"
-            : "查公告、办事务，看看社区里有什么新鲜事。"
-        }}
-      </p>
-      <RouterLink
-        class="primary btn"
-        :to="staff ? '/s/tasks/repairs' : '/r/mine'"
-        >{{ staff ? "进入事项办理" : "查看我的事项" }}<ChevronRight
-      /></RouterLink>
+      <div class="actions">
+        <RouterLink class="chat-entry" to="/chat">
+          <MessageCircle />邻里私信 <span v-if="chat" :key="chat">{{ chat }} 条未读</span>
+        </RouterLink>
+        <RouterLink class="btn primary" :to="staff ? '/s/tasks/repairs' : '/r/mine'">
+          {{ staff ? '进入事项办理' : '查看我的事项' }}<ChevronRight />
+        </RouterLink>
+      </div>
     </div>
-    <img src="/community.svg?v=sky" alt="" />
-  </div>
-  <div class="row dashHeading">
-    <h2>{{ staff ? "待办事项" : "常用服务" }}</h2>
-          <RouterLink class="btn chat-entry" to="/chat"><MessageCircle/>邻里私信 <span v-if="chat" :key="chat">{{chat}} 条未读</span></RouterLink>
-  </div>
-  <div class="quick" :class="{ four: staff }">
-    <RouterLink
-      v-for="([name, icon, k, url, hint], i) in quick"
-      :to="link(k)"
-      class="panel"
-    >
-      <span class="bubble"><component :is="icon" /></span>
-      <h3>{{ name }}</h3>
-      <strong v-if="staff"
-        >{{ data?.counts[i] ?? "—" }} <small>件</small></strong
-      ><small v-else>{{ hint }}</small>
-    </RouterLink>
-  </div>
-  <CommunityLinks />
-  <div v-if="error" class="error">
-    {{ error }} <button @click="load">重试</button>
-  </div>
-  <div class="twins" v-else-if="data">
-    <section class="panel">
-      <div class="row">
-        <h3><Megaphone />社区公告</h3>
-        <RouterLink :to="staff ? '/s/notices' : '/r/notices'"
-          >全部公告 <ChevronRight
-        /></RouterLink>
-      </div>
-      <RouterLink
-        class="line"
-        v-for="n in data.news"
-        :to="(staff ? '/s' : '/r') + '/notices?id=' + n.id"
-      >
-        <span>{{ n.title }}</span><small>{{
-          dateTime(n.publishedAt).slice(5, 10)
-        }}</small>
-      </RouterLink>
-      <p v-if="!data.news.length" class="empty">暂时没有新公告</p>
-    </section>
-    <section class="panel">
-      <div class="row">
-        <h3><ClipboardList />{{ staff ? "处理中工单" : "近期办理" }}</h3>
+    <div class="hero">
+      <img src="/logo.svg?v=blue" alt="" width="48" height="48" />
+      <h1>{{ staff ? '社区工作台' : '你好，' + u.name }}</h1>
+      <form class="service-search" role="search" @submit.prevent="openMatch">
+        <Search aria-hidden="true" />
+        <input
+          v-model="query"
+          type="search"
+          aria-label="搜索社区服务"
+          placeholder="搜索社区服务"
+          autocomplete="off"
+          @keydown.esc="query = ''"
+        />
+        <button v-if="resultCount === 1" class="plain" aria-label="打开匹配的服务"><ChevronRight /></button>
+      </form>
+    </div>
+    <h2 class="service-heading" aria-live="polite">
+      {{ query.trim() ? '找到 ' + resultCount + ' 项服务' : staff ? '社区待办与服务' : '常用服务' }}
+    </h2>
+    <div v-if="resultCount" class="service-grid" :class="{ four: staff }">
+      <CommunityLinks quick :links="shownQuick" />
+      <CommunityLinks :links="shownCommunity" />
+    </div>
+    <p v-else class="empty">换个关键词试试<button @click="query = ''">查看全部服务</button></p>
+    <div v-if="error" class="error">{{ error }} <button @click="load">重试</button></div>
+    <div class="twins" v-else-if="data">
+      <section class="panel">
+        <div class="row">
+          <h3><Megaphone />社区公告</h3>
+          <RouterLink :to="staff ? '/s/notices' : '/r/notices'">全部公告 <ChevronRight /></RouterLink>
+        </div>
         <RouterLink
-          :to="staff ? '/s/tasks/repairs?status=PROCESSING' : '/r/mine'"
-          >查看事项 <ChevronRight
-        /></RouterLink>
-      </div>
-      <RouterLink
-        class="line"
-        v-for="t in data.tickets"
-        :to="
-          (staff ? '/s/tasks/' : '/r/mine/') +
-          (t.kind === 'REPAIR' ? 'repairs' : 'feedback') +
-          '?id=' +
-          t.id
-        "
-      >
-        <span>{{ t.title }}</span><span class="tag" :class="t.status">{{
-          label("repairs", t.status)
-        }}</span>
-      </RouterLink>
-      <p v-if="!data.tickets.length" class="empty">
-        {{ staff ? "暂无处理中工单" : "提交报修或意见后，可在这里查看进度" }}
-      </p>
-    </section>
+          class="line"
+          v-for="n in data.news"
+          :to="(staff ? '/s' : '/r') + '/notices?id=' + n.id"
+        >
+          <span>{{ n.title }}</span><small>{{ dateTime(n.publishedAt).slice(5, 10) }}</small>
+        </RouterLink>
+        <p v-if="!data.news.length" class="empty">暂时没有新公告</p>
+      </section>
+      <section class="panel">
+        <div class="row">
+          <h3><ClipboardList />{{ staff ? '处理中工单' : '近期办理' }}</h3>
+          <RouterLink :to="staff ? '/s/tasks/repairs?status=PROCESSING' : '/r/mine'"
+            >查看事项 <ChevronRight
+          /></RouterLink>
+        </div>
+        <RouterLink
+          class="line"
+          v-for="t in data.tickets"
+          :to="
+            (staff ? '/s/tasks/' : '/r/mine/') +
+            (t.kind === 'REPAIR' ? 'repairs' : 'feedback') +
+            '?id=' +
+            t.id
+          "
+        >
+          <span>{{ t.title }}</span><span class="tag" :class="t.status">{{
+            label('repairs', t.status)
+          }}</span>
+        </RouterLink>
+        <p v-if="!data.tickets.length" class="empty">
+          {{ staff ? '暂无处理中工单' : '提交报修或意见后，可在这里查看进度' }}
+        </p>
+      </section>
+    </div>
   </div>
 </template>
 <style>
-.hero {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  border-radius: 26px;
-  background: var(--sky);
-  min-height: 244px;
+.dashboard {
+  max-width: 960px;
+  margin: auto;
 }
-.hero img {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: min(51%, 410px);
+.dash-tools,
+.dash-tools .actions {
+  gap: 10px;
 }
-.copy {
-  position: relative;
-  z-index: 1;
-  margin: 30px 4%;
-  width: 48%;
-}
-.copy h1 {
-  margin: 10px 0 6px;
-  font-size: 2.125rem;
-  line-height: 1.25;
-}
-.copy p {
-  font-size: 1rem;
-}
-.copy a {
-  margin-top: 20px;
-  font-size: 1rem;
-  border-radius: 24px;
-}
-.today {
-  color: var(--accent);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  display: flex;
+.today,
+.dash-tools .actions a {
+  display: inline-flex;
   align-items: center;
   gap: 7px;
+  font-size: 0.9375rem;
 }
-.today svg {
-  width: 17px;
+.today {
+  color: var(--muted);
 }
-.dashHeading {
-  margin: 28px 0 15px;
+.dash-tools .actions a {
+  padding: 8px 14px;
+  font-weight: 500;
 }
-.quick,
+.dash-tools .chat-entry {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+}
+.dash-tools .chat-entry:hover {
+  background: var(--canvas);
+}
+.dash-tools svg {
+  width: 18px;
+  height: 18px;
+}
+.hero {
+  text-align: center;
+  margin: clamp(36px, 7vh, 90px) auto 40px;
+}
+.hero h1 {
+  font-size: 1.875rem;
+  margin: 10px 0 24px;
+}
+.service-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: auto;
+  width: min(100%, 680px);
+  padding: 4px 7px 4px 18px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-lg);
+  box-shadow:
+    0 2px 5px #16161608,
+    0 5px 18px #16161608;
+  color: var(--muted);
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.service-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--tint);
+  color: var(--accent);
+}
+.service-search input {
+  border: 0;
+  outline: none;
+  padding-inline: 0 8px;
+  min-height: 50px;
+}
+.service-heading {
+  font-size: 1rem;
+  font-weight: 600;
+}
 .twins {
   display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-bottom: 24px;
-}
-.quick.four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.quick a {
-  padding: 20px 10px;
-  color: var(--ink);
-  text-align: center;
-}
-@media (hover: hover) {
-  .quick a:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 26px #10549017;
-  }
-  .twins .line:hover {
-    color: var(--accent);
-  }
-}
-.quick h3 {
-  margin: 12px 0 4px;
-  font-size: 1.0625rem;
-}
-.quick strong {
-  font-size: 1.625rem;
-}
-.quick small {
-  font-weight: 400;
-}
-.bubble {
-  display: inline-grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
-  color: white;
-  background: linear-gradient(155deg, #479fee, #0065c2);
-  box-shadow:
-    inset 0 1px 1px #ffffff42,
-    0 3px 6px #12355610;
-}
-.bubble svg {
-  width: 26px;
-  height: 26px;
-  stroke-width: 2;
-}
-.quick a:nth-child(2) .bubble {
-  background: linear-gradient(155deg, #3ebec9, #04798d);
-}
-.quick a:nth-child(3) .bubble {
-  background: linear-gradient(155deg, #7b9cef, #335ec6);
-}
-.quick a:nth-child(4) .bubble {
-  background: linear-gradient(155deg, #ff9e72, #cb5140);
-}
-.quick a:nth-child(5) .bubble {
-  background: linear-gradient(155deg, #4cc3ab, #067e72);
-}
-.quick a:nth-child(6) .bubble {
-  background: linear-gradient(155deg, #49b9f9, #1271bf);
-}
-.twins {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.twins .panel {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.twins h3 {
+  font-size: 1rem;
+}
+.twins .line {
+  padding-block: 14px;
 }
 .twins h3,
 .twins .row a {
@@ -322,57 +305,27 @@ onMounted(load);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (max-width: 62rem) {
-  .quick:not(.four) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .quick a {
-    padding: 14px 6px;
-  }
-}
 @media (max-width: 48rem) {
   .hero {
-    min-height: 176px;
-    border-radius: 20px;
+    margin: 24px auto;
   }
-  .copy {
-    margin: 20px;
-    width: 65%;
-  }
-  .copy p {
-    display: none;
-  }
-  .copy h1 {
-    font-size: 1.4375rem;
-  }
-  .copy a {
-    margin-top: 10px;
-    padding: 9px 12px;
-    font-size: 0.9375rem;
-    gap: 2px;
+  .hero h1 {
+    font-size: 1.5rem;
+    margin: 6px 0 16px;
   }
   .hero img {
-    width: min(59%, 300px);
-    right: max(-10%, -42px);
+    width: 40px;
+    height: 40px;
+  }
+  .dash-tools .actions a {
+    padding: 7px 10px;
+  }
+  .dash-tools .actions {
+    gap: 4px;
+    justify-content: space-between;
+    width: 100%;
   }
   .today {
-    font-size: 0.875rem;
-  }
-  .dashHeading {
-    margin: 21px 0 12px;
-  }
-  .quick {
-    gap: 9px;
-    margin-bottom: 16px;
-  }
-  .quick.four {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .quick h3 {
-    font-size: 1rem;
-    margin: 8px 0 0;
-  }
-  .quick a > small {
     display: none;
   }
   .twins {

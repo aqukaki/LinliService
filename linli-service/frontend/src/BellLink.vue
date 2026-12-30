@@ -45,8 +45,8 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <RouterLink class="bell" to="/messages" :aria-label="'消息中心，' + (count + chat) + ' 条未读'"
-    ><Bell /><b v-if="count + chat" :key="count + chat">{{
+  <RouterLink class="bell" to="/messages" title="消息中心" :aria-label="'消息中心，' + (count + chat) + ' 条未读'"
+    ><Bell /><span>消息中心</span><b v-if="count + chat" :key="count + chat">{{
       count + chat > 99 ? '99+' : count + chat
     }}</b></RouterLink
   >
@@ -58,8 +58,9 @@ onUnmounted(() => {
   position: relative;
   min-width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--r-md);
 }
+.bell span { display: none; }
 .bell:hover,
 .bell.router-link-active {
   background: var(--tint);
@@ -68,7 +69,7 @@ onUnmounted(() => {
   position: absolute;
   top: 0;
   right: 0;
-  border-radius: 18px;
+  border-radius: var(--r-sm);
   background: var(--error);
   color: var(--surface);
   font-size: 0.75rem;

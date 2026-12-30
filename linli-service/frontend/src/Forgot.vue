@@ -3,7 +3,6 @@ import { ref, onMounted, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { RefreshCw } from 'lucide-vue-next'
 import { send, success } from './api'
-import SeniorMode from './SeniorMode.vue'
 const props = defineProps({ initial: String }),
   emit = defineEmits(['reset']),
   router = useRouter()
@@ -66,7 +65,6 @@ onMounted(refresh)
   <form class="auth-form reset-form" @submit.prevent="reset">
     <div class="auth-title">
       <h2>找回密码</h2>
-      <SeniorMode />
     </div>
     <div class="ways">
       <button
@@ -153,8 +151,9 @@ onMounted(refresh)
   font-size: 0.9rem;
 }
 .reset-form .ways [aria-pressed='true'] {
-  background: #115a98;
-  color: white;
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
 }
 .reset-form {
   gap: 13px;
@@ -179,7 +178,7 @@ onMounted(refresh)
 }
 .challenge img {
   width: 124px;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
 }
 .challenge svg {
   width: 16px;

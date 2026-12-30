@@ -63,7 +63,7 @@ async function issue() {
   font-family: monospace;
   padding: 16px;
   background: var(--tint);
-  border-radius: 14px;
+  border-radius: var(--r-sm);
   margin: 16px 0;
 }
 </style>

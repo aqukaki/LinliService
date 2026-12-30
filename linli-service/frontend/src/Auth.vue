@@ -56,20 +56,16 @@ async function submit() {
 </script>
 <template>
   <main class="welcome">
-    <section class="cover">
-      <div class="brand"><img src="/logo.svg?v=sky" alt="" />邻里通</div>
-      <div class="slogan">
-        <span>社区邻里事务服务管理系统</span>
-        <h1>家在这里，<br />邻里常相伴。</h1>
-      </div>
-      <img src="/login-city.png" class="art" alt="" />
-    </section>
+    <div class="auth-bar">
+      <div class="brand"><img src="/logo.svg?v=blue" alt="" />邻里通</div>
+      <SeniorMode />
+    </div>
     <div class="auth-wrap">
+      <img class="auth-mark" src="/logo.svg?v=blue" alt="" />
       <Forgot v-if="route.path === '/forgot'" :initial="form.username" @reset="form.username = $event" />
       <form v-else class="auth-form" @submit.prevent="submit">
         <div class="auth-title">
           <h2>{{ $route.path === '/register' ? '居民注册' : '欢迎回来' }}</h2>
-          <SeniorMode />
         </div>
         <p>
           {{

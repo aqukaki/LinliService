@@ -344,7 +344,7 @@ onUnmounted(() => {
 .chat-entry {
   background: var(--tint);
   border: 1px solid var(--edge);
-  border-radius: 24px;
+  border-radius: var(--r-md);
 }
 .dm-side {
   display: grid;
@@ -398,7 +398,7 @@ onUnmounted(() => {
   place-items: center;
   width: 124px;
   height: 124px;
-  border-radius: 42px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shade);
   margin-bottom: 15px;
@@ -431,7 +431,7 @@ onUnmounted(() => {
   background: var(--accent);
   color: var(--on-accent);
   font-size: 0.84rem;
-  border-radius: 20px;
+  border-radius: var(--r-xs);
   padding: 3px 8px;
 }
 .dm.panel {
@@ -466,7 +466,7 @@ onUnmounted(() => {
 }
 .dm-roles {
   background: var(--canvas);
-  border-radius: 16px;
+  border-radius: var(--r-md);
   margin: 12px 0;
   padding: 4px;
 }
@@ -584,7 +584,7 @@ onUnmounted(() => {
 }
 .dm-body {
   padding: 11px 16px;
-  border-radius: 18px 18px 18px 5px;
+  border-radius: var(--r-md) var(--r-md) var(--r-md) 4px;
   max-width: 80%;
   background: var(--surface);
   box-shadow: var(--shade);
@@ -595,7 +595,7 @@ onUnmounted(() => {
 .out .dm-body {
   background: var(--accent);
   color: var(--on-accent);
-  border-radius: 18px 18px 5px 18px;
+  border-radius: var(--r-md) var(--r-md) 4px var(--r-md);
 }
 .dm-msg small {
   font-size: 0.82rem;

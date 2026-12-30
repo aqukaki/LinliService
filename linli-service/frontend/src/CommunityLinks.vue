@@ -1,79 +1,103 @@
 <script setup>
-import { home, useAuth } from './api'
-import { Search, HandHeart, CalendarRange, Timer } from 'lucide-vue-next'
-const role = useAuth().user.role,
-  staff = role === 'STAFF'
-const services = [
-  ['lost', Search, '失物招领', staff ? '核对寻物与招领信息' : '发布寻物、认领物品'],
-  ['help', HandHeart, '邻里互助', staff ? '审核求助、跟进进度' : '发起求助、帮助邻居'],
-  ['facilities', CalendarRange, '设施预约', staff ? '开放时段、查看名单' : '查空余时段、管理预约'],
-  ...(staff ? [['tasks/repairs?overdue=1', Timer, '超时报修', '已等待 24 小时以上']] : []),
-]
+import { useAuth } from './api'
+import { communityServices } from './communityServices'
+
+const props = defineProps({ links: Array, quick: Boolean })
+const defaults = props.links ? [] : communityServices(useAuth().user.role)
 </script>
+
 <template>
-  <div class="community-links" :class="{ staff }">
+  <div class="service-links" :class="quick ? 'quick' : 'community-links'">
     <RouterLink
-      v-for="[path, icon, name, desc] of services"
-      :key="path"
-      :to="home[role] + '/' + path"
+      v-for="(item, i) in links ?? defaults"
+      :key="item.to"
+      :to="item.to"
+      :style="{ '--order': i, '--tone': 'var(--' + item.tone + ')' }"
       class="panel"
-      ><component :is="icon" />
-      <div>
-        {{ name }}<small>{{ desc }}</small>
-      </div></RouterLink
     >
+      <span class="bubble"><component :is="item.icon" /></span>
+      <div>
+        <h3>{{ item.name }}</h3>
+        <strong v-if="item.count != null">{{ item.count }} <small>件</small></strong>
+        <small v-else>{{ item.hint }}</small>
+      </div>
+    </RouterLink>
   </div>
 </template>
+
 <style>
-.community-links {
+.service-links,
+.service-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-block: 16px 24px;
+  gap: 12px;
+  margin: 12px 0 24px;
 }
-.community-links.staff {
+.service-grid .service-links {
+  display: contents;
+}
+.service-grid.four {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.community-links a {
+.service-links a {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   color: var(--ink);
-  padding: 18px;
+  padding: 17px 16px;
   overflow-wrap: anywhere;
+  box-shadow: none;
 }
-.community-links a:hover {
-  background: var(--tint);
+.service-links h3 {
+  font-size: 1rem;
+  font-weight: 600;
 }
-.community-links svg {
-  background: var(--tint);
-  color: var(--accent);
-  width: 44px;
-  height: 44px;
-  padding: 10px;
-  border-radius: 15px;
-}
-.community-links small {
+.service-links small {
   display: block;
   font-weight: 400;
+  font-size: 0.875rem;
   margin-top: 3px;
 }
-@media (max-width: 55rem) {
-  .community-links,
-  .community-links.staff {
+.service-links strong small {
+  display: inline;
+}
+.bubble {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--tone);
+  background: color-mix(in srgb, currentColor 11%, var(--surface));
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+}
+.bubble svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+@media (hover: hover) {
+  .service-links a:hover {
+    background: color-mix(in srgb, var(--tone) 4%, var(--surface));
+    border-color: color-mix(in srgb, var(--tone) 36%, var(--line));
+    box-shadow: var(--shade-lift);
+  }
+}
+@media (max-width: 52rem) {
+  .service-grid,
+  .service-links {
     gap: 8px;
   }
-  .community-links.staff {
+  .service-grid.four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .community-links a {
+  .service-links a {
     flex-direction: column;
     text-align: center;
-    padding: 12px 4px;
-    gap: 6px;
-    font-size: 1rem;
+    padding: 12px 3px;
+    gap: 7px;
   }
-  .community-links small {
+  .service-links small {
     display: none;
   }
 }

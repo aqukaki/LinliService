@@ -241,7 +241,7 @@ onMounted(load);
   margin: 4px auto;
   background: var(--accent);
   width: 24px;
-  border-radius: 7px 7px 0 0;
+  border-radius: var(--r-xs) var(--r-xs) 0 0;
 }
 
 .metrics,
@@ -277,18 +277,18 @@ onMounted(load);
 .track {
   height: 9px;
   background: var(--canvas);
-  border-radius: 10px;
+  border-radius: 5px;
 }
 .track div {
   background: var(--accent);
-  border-radius: 10px;
+  border-radius: 5px;
   height: 100%;
 }
 .distribution.PENDING .track div {
-  background: #cb7909;
+  background: var(--warning);
 }
 .distribution.PROCESSING .track div {
-  background: #3987e4;
+  background: var(--blue);
 }
 .distribution:is(.CANCELLED, .ENDED, .EXPIRED) .track div {
   background: var(--muted);
@@ -299,7 +299,7 @@ onMounted(load);
 .distribution strong {
   text-align: right;
 }
-@media (max-width: 62rem) {
+@media (max-width: 62rem), (68rem < width < 79rem) {
   .metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

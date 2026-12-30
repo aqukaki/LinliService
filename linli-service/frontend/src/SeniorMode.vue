@@ -34,7 +34,7 @@ function toggle() {
   >
     <Undo2 v-if="enabled" aria-hidden="true" />
     <ALargeSmall v-else aria-hidden="true" />
-    {{ enabled ? "恢复字号" : "老年人模式" }}
+    <span>{{ enabled ? "恢复字号" : "老年人模式" }}</span>
   </button>
 </template>
 
@@ -46,10 +46,10 @@ function toggle() {
   gap: 7px;
   min-height: 44px;
   padding: 8px 14px;
-  background: var(--tint);
-  border: 1px solid var(--edge);
-  border-radius: 24px;
-  color: var(--accent);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  color: var(--muted);
   font-size: 0.9375rem;
   font-weight: 600;
   white-space: nowrap;
@@ -79,15 +79,15 @@ html.senior .senior-mode:hover {
 
 html.senior {
   font-size: 130%;
-  --muted: #33495f;
-  --edge: #6f91b2;
-  --line: #b8d1e7;
+  --muted: #324258;
+  --edge: #7488a1;
+  --line: #bccadd;
 }
 @media (prefers-color-scheme: dark) {
   html.senior {
-    --muted: #cfe0f0;
-    --edge: #9bbad4;
-    --line: #3f6484;
+    --muted: #d4deee;
+    --edge: #9bafc7;
+    --line: #51657f;
   }
 }
 html.senior body {
@@ -125,7 +125,7 @@ html.senior select {
 }
 html.senior :is(button, .btn):not(.plain):not(.senior-mode):not(.thumb):not(.person) {
   padding: 12px 20px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   gap: 9px;
 }
 html.senior :is(button, .btn) svg {
@@ -135,16 +135,16 @@ html.senior :is(button, .btn) svg {
 html.senior :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) {
   padding: 12px 14px;
   border-width: 1.5px;
-  border-radius: 14px;
+  border-radius: var(--r-sm);
 }
 html.senior textarea {
   padding: 12px 14px;
   border-width: 1.5px;
-  border-radius: 14px;
+  border-radius: var(--r-sm);
 }
 html.senior .control {
   border-width: 1.5px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   padding-left: 16px;
 }
 html.senior .control input {
@@ -166,49 +166,31 @@ html.senior input[type="checkbox"] {
 }
 
 /* 首页与社区入口 */
-html.senior .hero {
-  border: 1px solid var(--line);
-}
-html.senior .copy h1 {
+html.senior .hero h1 {
   line-height: 1.3;
 }
-html.senior .quick {
+html.senior form.service-search input[type="search"] {
+  border: 0;
+  padding-inline: 0;
+}
+html.senior .service-grid {
   gap: 14px;
 }
-html.senior .quick a {
-  border: 1px solid var(--line);
+html.senior .service-links a {
   padding: 18px 10px;
 }
 html.senior .bubble {
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-}
-html.senior .bubble svg {
-  width: 30px;
-  height: 30px;
-}
-html.senior .quick h3 {
-  font-size: 1.0625rem;
-  margin: 12px 0 4px;
-  line-height: 1.35;
-}
-html.senior .quick small {
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-html.senior .community-links a {
-  border: 1px solid var(--line);
-  padding: 18px;
-}
-html.senior .community-links svg {
   width: 48px;
   height: 48px;
-  padding: 11px;
-  border-radius: 16px;
 }
-html.senior .community-links small {
-  font-size: 0.875rem;
+html.senior .bubble svg {
+  width: 27px;
+  height: 27px;
+}
+html.senior .service-links h3 {
+  font-size: 1.0625rem;
+}
+html.senior .service-links small {
   line-height: 1.5;
 }
 
@@ -244,7 +226,7 @@ html.senior .twins .line span:first-child {
 }
 html.senior .tabs {
   padding: 6px;
-  border-radius: 20px;
+  border-radius: var(--r-md);
   gap: 6px;
 }
 html.senior .tabs a {
@@ -279,10 +261,10 @@ html.senior dialog .actions {
   gap: 10px;
 }
 
-/* 顶部导航和登录页封面 */
+/* 导航和登录页 */
 html.senior .bar {
   column-gap: 8px;
-  min-height: 80px;
+  min-height: max(80px, 100%);
 }
 html.senior .bar nav {
   margin-left: 0;
@@ -290,12 +272,6 @@ html.senior .bar nav {
 html.senior .bar nav a {
   padding-inline: 8px;
   min-height: 54px;
-}
-html.senior .identity span {
-  max-width: 5ch;
-}
-html.senior .slogan h1 {
-  font-size: 2.4rem;
 }
 html.senior .line,
 html.senior .row,
@@ -327,6 +303,9 @@ html.senior .dm-send textarea {
 }
 
 @media (max-width: 68rem) {
+  html.senior .identity span {
+    max-width: 5ch;
+  }
   html.senior nav {
     padding: 10px 4px calc(10px + env(safe-area-inset-bottom));
   }
@@ -342,7 +321,7 @@ html.senior .dm-send textarea {
   }
   html.senior nav a.active {
     box-shadow: inset 0 0 0 2px
-      color-mix(in srgb, var(--accent) 38%, transparent);
+      color-mix(in srgb, var(--on-accent) 45%, transparent);
   }
   html.senior .bar nav a {
     padding-inline: 4px;
@@ -360,78 +339,23 @@ html.senior .dm-send textarea {
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 45rem) {
-  html.senior .quick,
-  html.senior .quick.four,
-  html.senior .community-links,
-  html.senior .community-links.staff {
+@media (max-width: 52rem), (68rem < width < 84rem) {
+  html.senior .service-grid,
+  html.senior .service-links {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
-  html.senior .quick a {
-    padding: 16px 8px;
-  }
-  html.senior .community-links a {
-    padding: 14px 8px;
+  html.senior .service-links a {
+    padding: 14px 6px;
   }
 }
 @media (max-width: 48rem) {
-  html.senior .hero {
-    min-height: 0;
-  }
-  html.senior .hero .copy {
-    width: auto;
-    margin: 22px;
-  }
-  html.senior .hero img {
-    display: none;
-  }
-  html.senior .copy h1 {
-    font-size: 1.5rem;
-    margin: 8px 0 6px;
-  }
-  html.senior .copy p {
-    display: block;
-    font-size: 0.9375rem;
-    line-height: 1.55;
-  }
-  html.senior .copy a {
-    margin-top: 14px;
-    padding: 12px 18px;
+  html.senior .service-links h3 {
     font-size: 1rem;
-  }
-  html.senior .today {
-    font-size: 0.9375rem;
-  }
-  html.senior .quick h3 {
-    font-size: 1rem;
-    margin: 8px 0 2px;
-  }
-  html.senior .quick a > small {
-    display: block;
-    font-size: 0.875rem;
-  }
-  html.senior .community-links {
-    gap: 10px;
-  }
-  html.senior .community-links a {
-    flex-direction: column;
-    text-align: center;
-    gap: 8px;
-    font-size: 1rem;
-  }
-  html.senior .community-links small {
-    display: none;
   }
   html.senior .twins {
     grid-template-columns: 1fr;
     gap: 14px;
-  }
-  html.senior .slogan h1 {
-    font-size: 1.4rem;
-  }
-  html.senior .art {
-    width: 42%;
   }
   html.senior .tabs a {
     padding-inline: 4px;
@@ -490,15 +414,9 @@ html.senior .dm-send textarea {
   html.senior .auth-title h2 {
     font-size: 1.45rem;
   }
-  html.senior .auth-title .senior-mode {
+  html.senior .auth-bar .senior-mode {
     font-size: 0.9375rem;
     padding-inline: 10px;
-  }
-  html.senior .slogan h1 {
-    font-size: 1.25rem;
-  }
-  html.senior .hero .copy {
-    margin: 20px;
   }
 }
 @media (max-width: 24rem) {
@@ -524,15 +442,6 @@ html.senior .dm-send textarea {
   .bar .senior-mode svg,
   .senior .senior-mode svg {
     display: none;
-  }
-  html.senior .hero img {
-    display: none;
-  }
-  html.senior .art {
-    width: 40%;
-  }
-  html.senior .slogan h1 {
-    font-size: 1.2rem;
   }
   html.senior .metrics {
     grid-template-columns: 1fr;
