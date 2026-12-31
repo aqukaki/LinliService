@@ -13,7 +13,7 @@ import {
   ChevronRight,
   ClipboardList,
 } from 'lucide-vue-next'
-import { useAuth, send, dateTime } from './api'
+import { useAuth, send, dateText } from './api'
 import { useRouter } from 'vue-router'
 import { communityServices } from './communityServices'
 import CommunityLinks from './CommunityLinks.vue'
@@ -167,7 +167,7 @@ onMounted(load)
           v-for="n in data.news"
           :to="(staff ? '/s' : '/r') + '/notices?id=' + n.id"
         >
-          <span>{{ n.title }}</span><small>{{ dateTime(n.publishedAt).slice(5, 10) }}</small>
+          <span>{{ n.title }}</span><small>{{ dateText(n.publishedAt) }}</small>
         </RouterLink>
         <p v-if="!data.news.length" class="empty">暂时没有新公告</p>
       </section>

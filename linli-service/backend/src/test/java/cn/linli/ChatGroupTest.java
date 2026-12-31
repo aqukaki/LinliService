@@ -93,6 +93,35 @@ class ChatGroupTest extends ApiTest {
     }
 
     @Test
+    void ownerDissolvesGroup() throws Exception {
+        var s = login("staff");
+        var r = login("resident");
+        var n = login("neighbor");
+        String gid = s.post("/chat/groups", data("name", "待解散群")).asText();
+        s.post("/chat/groups/" + gid + "/members", data("members", r.me.get("id").asText()));
+        r.post("/chat/groups/" + gid, data("body", "明天见", "requestId", "d1"));
+        assertEquals(1, s.get("/chat/unread").asInt());
+
+        r.call("DELETE", "/chat/groups/" + gid, null, 403);
+        n.call("DELETE", "/chat/groups/" + gid, null, 403);
+        s.call("DELETE", "/chat/groups/" + gid, null, 200);
+
+        assertFalse(s.get("/chat/groups").toString().contains("待解散群"));
+        assertFalse(r.get("/chat/groups").toString().contains("待解散群"));
+        s.call("GET", "/chat/groups/" + gid, null, 404);
+        r.call("GET", "/chat/groups/" + gid, null, 404);
+        r.call("GET", "/chat/groups/" + gid + "/members", null, 404);
+        assertEquals(0, s.get("/chat/unread").asInt());
+        assertEquals(0, r.get("/chat/unread").asInt());
+        long id = Long.parseLong(gid);
+        assertEquals(
+                0, db.count("select count(*) from chat_group_message where group_id=?", id));
+        assertEquals(
+                0, db.count("select count(*) from chat_group_member where group_id=?", id));
+        s.call("DELETE", "/chat/groups/" + gid, null, 404);
+    }
+
+    @Test
     void groupPagingAndMembershipIsolation() throws Exception {
         var s = login("staff");
         var r = login("resident");

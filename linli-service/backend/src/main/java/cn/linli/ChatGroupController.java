@@ -59,6 +59,18 @@ order by coalesce(m.id,0) desc,g.id desc
         return Api.ok(Long.toString(id));
     }
 
+    @DeleteMapping("/{id}")
+    @Transactional
+    Api dissolve(@PathVariable long id) {
+        long me = staff().id();
+        Row group = db.lock("chat_group", id);
+        if (group.num("ownerId") != me) throw Problem.denied();
+        db.exec("delete from chat_group_message where group_id=?", id);
+        db.exec("delete from chat_group_member where group_id=?", id);
+        db.exec("delete from chat_group where id=?", id);
+        return Api.ok(true);
+    }
+
     @PostMapping("/{id}/members")
     @Transactional
     Api invite(@PathVariable long id, @RequestBody Input in) {

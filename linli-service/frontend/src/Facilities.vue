@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { useAuth, send, warn, qs, dateTime } from './api'
+import { useAuth, send, warn, qs, dateTime, timeText } from './api'
 import { Plus, CalendarRange, X } from 'lucide-vue-next'
 import Editor from './Editor.vue'
 import PageList from './PageList.vue'
@@ -141,7 +141,11 @@ onMounted(load)
             <h3>{{ s.name }}（{{ s.location }}）</h3>
             <p>
               {{ dateTime(s.startAt) }} 至
-              {{ dateTime(s.endAt).slice(s.startAt.slice(0, 10) === s.endAt.slice(0, 10) ? 11 : 0) }}
+              {{
+                s.startAt.slice(0, 10) === s.endAt.slice(0, 10)
+                  ? timeText(s.endAt)
+                  : dateTime(s.endAt)
+              }}
             </p>
             <small>已预约 {{ s.booked }} / {{ s.capacity }} 人</small>
           </div>

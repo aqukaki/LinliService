@@ -16,7 +16,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-vue-next'
-import { send, useAuth, dateTime, warn, success } from './api'
+import { send, useAuth, dateTime, dateText, timeText, warn, success } from './api'
 import MediaImage from './MediaImage.vue'
 const me = useAuth().user,
   total = inject('unreadChat')
@@ -115,8 +115,8 @@ function signal(state) {
 }
 function previewTime(value) {
   if (!value) return ''
-  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date())
-  return value.startsWith(today) ? value.slice(11, 16) : value.slice(5, 10)
+  const day = dateText(value)
+  return day === '今天' ? timeText(value) : day
 }
 function resume() {
   active()
@@ -179,6 +179,29 @@ async function open(p) {
   await sync(true)
 }
 const clearDialog = ref()
+const dissolveDialog = ref()
+const dissolving = ref(false)
+function confirmDissolve() {
+  dissolveDialog.value.showModal()
+}
+async function dissolveGroup() {
+  const current = peer.value
+  if (!current || current.kind !== 'group' || dissolving.value) return
+  dissolving.value = true
+  try {
+    await send('/chat/groups/' + current.id, {}, 'DELETE')
+    dissolveDialog.value?.close()
+    delete drafts.value[keyOf(current)]
+    if (same(peer.value, current)) back()
+    success('社群已解散')
+    directory()
+  } catch (e) {
+    dissolveDialog.value?.close()
+    warn(e.message)
+  } finally {
+    dissolving.value = false
+  }
+}
 const clearing = ref(false)
 let clearLast
 function confirmClear() {
@@ -583,6 +606,16 @@ onUnmounted(() => {
           <button class="plain dm-members" aria-label="社群成员" title="社群成员" @click="openMembers">
             <Users />
           </button>
+          <button
+            v-if="isOwner"
+            class="plain dm-dissolve"
+            aria-label="解散社群"
+            title="解散社群"
+            :disabled="dissolving"
+            @click="confirmDissolve"
+          >
+            <Trash2 />
+          </button>
         </template>
         <template v-else>
           <MediaImage
@@ -622,6 +655,21 @@ onUnmounted(() => {
           <button class="dm-confirm" :disabled="clearing" @click="clearHistory">{{ clearing ? '删除中…' : '确认删除' }}</button>
         </div>
       </dialog>
+      <dialog
+        v-if="peer.kind === 'group' && isOwner"
+        ref="dissolveDialog"
+        aria-labelledby="dissolve-title"
+        @cancel="dissolving && $event.preventDefault()"
+      >
+        <h3 id="dissolve-title">解散社群「{{ peer.name }}」？</h3>
+        <p>解散后所有成员将无法继续查看和发送消息，社群内的聊天记录会被永久清除，且无法恢复。</p>
+        <div class="actions">
+          <button autofocus :disabled="dissolving" @click="dissolveDialog.close()">取消</button>
+          <button class="dm-confirm" :disabled="dissolving" @click="dissolveGroup">
+            {{ dissolving ? '解散中…' : '确认解散' }}
+          </button>
+        </div>
+      </dialog>
       <div ref="log" role="log" aria-label="聊天记录" class="dm-log" @scroll="atEnd() && (pending = false)">
         <button class="older" v-if="more" @click="sync(false, true)">查看更早消息</button>
         <p v-if="loading" class="empty">正在加载聊天记录…</p>
@@ -655,13 +703,13 @@ onUnmounted(() => {
             <div class="dm-msg-main">
               <small class="dm-sender">{{ m.senderName }}</small>
               <div class="dm-body">{{ m.body }}</div>
-              <small>{{ dateTime(m.createdAt).slice(5) }}</small>
+              <small>{{ dateTime(m.createdAt) }}</small>
             </div>
           </template>
           <template v-else>
             <div class="dm-body">{{ m.body }}</div>
             <small
-              >{{ dateTime(m.createdAt).slice(5) }}
+              >{{ dateTime(m.createdAt) }}
               <span
                 v-if="m.senderId === me.id"
                 class="receipt"
@@ -1228,7 +1276,7 @@ onUnmounted(() => {
 .dm-clear {
   margin-left: auto;
 }
-.dm-clear, .dm-confirm {
+.dm-clear, .dm-confirm, .dm-dissolve {
   color: var(--error);
 }
 .dm-heading h3 {

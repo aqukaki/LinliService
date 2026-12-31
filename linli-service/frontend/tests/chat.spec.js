@@ -101,7 +101,7 @@ test('社工创建社群并邀请成员，居民模糊搜索联系人', async ({
   await r.locator('.person').filter({ hasText: '1 栋互助群' }).click()
   await expect(r.locator('.dm-log')).toContainText('周六上午清整楼道')
   await expect(r.locator('.dm-log')).toContainText('😀')
-  await expect(r.locator('.dm-sender')).toContainText('陈社工')
+  await expect(r.locator('.dm-sender').first()).toContainText('陈社工')
   await expect(r.locator('.dm-avatar').first()).toContainText('陈')
   await r.getByLabel('社群消息').fill('收到，谢谢')
   await button(r, '发送').click()
@@ -126,5 +126,19 @@ test('社工创建社群并邀请成员，居民模糊搜索联系人', async ({
   await expect(members).toContainText('李悦')
   await members.getByRole('button', { name: '关闭社群成员' }).click()
   await expect(s.locator('.thread')).toContainText('社群 4 人')
+  await button(s, '解散社群').click()
+  const dissolve = s.locator('dialog[open]')
+  await dissolve.getByRole('button', { name: '取消' }).click()
+  await expect(s.locator('.thread')).toContainText('1 栋互助群')
+  await button(s, '解散社群').click()
+  await dissolve.getByRole('button', { name: '确认解散' }).click()
+  await expect(s.locator('.thread')).toHaveCount(0)
+  await expect(s.locator('.person').filter({ hasText: '1 栋互助群' })).toHaveCount(0)
+  await expect(r.locator('.person').filter({ hasText: '1 栋互助群' })).toHaveCount(0, {
+    timeout: 10000,
+  })
+  await expect(n.locator('.person').filter({ hasText: '1 栋互助群' })).toHaveCount(0, {
+    timeout: 10000,
+  })
   await n.close()
 })

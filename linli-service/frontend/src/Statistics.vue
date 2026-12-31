@@ -9,7 +9,7 @@ import {
   Package,
   ArrowRight,
 } from "lucide-vue-next";
-import { send, qs, dateTime } from "./api";
+import { send, qs, dateTime, monthDay } from "./api";
 import { label } from "./labels";
 const report = ref(),
   error = ref(""),
@@ -153,7 +153,7 @@ onMounted(load);
           <div
             v-for="day in [...report.trend].reverse()"
             :key="day.reportDate"
-            :title="day.reportDate + '：' + day.amount + ' 单'"
+            :title="monthDay(day.reportDate) + '：' + day.amount + ' 单'"
           >
             {{ day.amount
             }}<i
@@ -164,7 +164,7 @@ onMounted(load);
                   'px',
               }"
             ></i>
-            <small>{{ day.reportDate.slice(5) }}</small>
+            <small>{{ monthDay(day.reportDate) }}</small>
           </div>
         </div>
         <p v-else>区间内暂无报修</p>

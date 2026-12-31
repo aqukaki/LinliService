@@ -92,7 +92,37 @@ export const useAuth = defineStore('auth', () => {
   }
   return { user, ready, init, logout }
 })
-export const dateTime = (v) => v?.slice(0, 16).replace('T', ' ') || '—'
+const shanghaiDay = () =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date()).slice(0, 10)
+export const timeText = (v) => (v ? String(v).slice(11, 16) : '')
+export const monthDay = (v) => {
+  if (!v) return '—'
+  const match = /^\d{4}-(\d{2})-(\d{2})/.exec(String(v))
+  return match ? `${Number(match[1])}月${Number(match[2])}日` : String(v)
+}
+export const dateText = (v) => {
+  if (!v) return '—'
+  const s = String(v),
+    match = /^(\d{4})-(\d{2})-(\d{2})/.exec(s)
+  if (!match) return s
+  const [, y, m, d] = match,
+    today = shanghaiDay(),
+    diff =
+      (Date.UTC(+y, +m - 1, +d) -
+        Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10))) /
+      86400000
+  if (diff === 0) return '今天'
+  if (diff === -1) return '昨天'
+  if (diff === 1) return '明天'
+  if (y === today.slice(0, 4)) return `${Number(m)}月${Number(d)}日`
+  return `${Number(y)}年${Number(m)}月${Number(d)}日`
+}
+export const dateTime = (v) => {
+  const day = dateText(v)
+  if (day === '—') return day
+  const time = timeText(v)
+  return time ? `${day} ${time}` : day
+}
 export const stamp = (v) => v.slice(0, 16) + ':00+08:00'
 export const qs = (obj) =>
   new URLSearchParams(Object.entries(obj).filter(([, v]) => v != null && v !== '')).toString()
