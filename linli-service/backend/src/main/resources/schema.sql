@@ -163,6 +163,24 @@ create table if not exists chat_clear (
  primary key(owner_id,peer_id), check(owner_id<>peer_id),
  foreign key(owner_id) references sys_user(id), foreign key(peer_id) references sys_user(id)
 );
+create table if not exists chat_group (
+ id bigint auto_increment primary key, name varchar(40) not null, owner_id bigint not null,
+ created_at datetime(3) not null default current_timestamp(3),
+ foreign key(owner_id) references sys_user(id)
+);
+create table if not exists chat_group_member (
+ group_id bigint not null, user_id bigint not null, last_read_id bigint not null default 0,
+ joined_at datetime(3) not null default current_timestamp(3),
+ primary key(group_id,user_id),
+ foreign key(group_id) references chat_group(id), foreign key(user_id) references sys_user(id)
+);
+create table if not exists chat_group_message (
+ id bigint auto_increment primary key, group_id bigint not null, sender_id bigint not null,
+ body varchar(1000) not null, request_id varchar(64) not null,
+ created_at datetime(3) not null default current_timestamp(3),
+ foreign key(group_id) references chat_group(id), foreign key(sender_id) references sys_user(id),
+ unique(sender_id,request_id), index idx_group_msg(group_id,id)
+);
 create table if not exists profile_avatar (
  id bigint auto_increment primary key, user_id bigint not null unique, content mediumblob not null,
  foreign key(user_id) references sys_user(id)

@@ -7,9 +7,32 @@ const auth = useAuth(),
   picker = ref(),
   busy = ref(false),
   request = ref(),
+  pendingFile = ref(null),
+  previewUrl = ref(''),
   username = ref(auth.user.username),
   password = ref(''),
   name = ref('')
+function clearPreview() {
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  previewUrl.value = ''
+}
+function pick() {
+  const file = picker.value.files[0]
+  if (!file) return
+  if (file.size > 5242880 || !['image/jpeg', 'image/png'].includes(file.type)) {
+    warn('请选择 5 MB 以内的 JPG 或 PNG 图片')
+    picker.value.value = ''
+    return
+  }
+  clearPreview()
+  pendingFile.value = file
+  previewUrl.value = URL.createObjectURL(file)
+}
+function cancelAvatar() {
+  pendingFile.value = null
+  clearPreview()
+  if (picker.value) picker.value.value = ''
+}
 async function load() {
   const me = auth.user
   try {
@@ -27,13 +50,12 @@ async function update(kind) {
   busy.value = true
   try {
     if (kind === 'avatar') {
-      const file = picker.value.files[0]
+      const file = pendingFile.value
       if (!file) return
-      if (file.size > 5242880 || !['image/jpeg', 'image/png'].includes(file.type))
-        throw Error('请选择 5 MB 以内的 JPG 或 PNG 图片')
       const data = new FormData()
       data.append('file', file)
       await send('/me/avatar', data)
+      cancelAvatar()
       success('头像已更新')
     } else if (kind === 'name') {
       request.value = await send('/me/name-request', { name: name.value })
@@ -60,12 +82,16 @@ onMounted(() => {
   load()
   window.addEventListener('focus', load)
 })
-onUnmounted(() => window.removeEventListener('focus', load))
+onUnmounted(() => {
+  window.removeEventListener('focus', load)
+  clearPreview()
+})
 </script>
 <template>
   <div class="profile-photo">
+    <img v-if="previewUrl" class="user-avatar" :src="previewUrl" alt="待上传头像预览" />
     <MediaImage
-      v-if="auth.user.avatarId"
+      v-else-if="auth.user.avatarId"
       :key="auth.user.avatarId"
       class="user-avatar"
       :path="'/avatars/' + auth.user.avatarId"
@@ -79,9 +105,14 @@ onUnmounted(() => window.removeEventListener('focus', load))
         hidden
         aria-label="选择头像"
         accept="image/jpeg,image/png"
-        @change="update('avatar')"
+        @change="pick"
       />
-      <button :disabled="busy" @click="picker.click()"><Camera />上传头像</button>
+      <div v-if="pendingFile" class="profile-actions">
+        <button class="primary" :disabled="busy" @click="update('avatar')">确认上传</button>
+        <button class="plain" :disabled="busy" @click="cancelAvatar">取消</button>
+      </div>
+      <button v-else :disabled="busy" @click="picker.click()"><Camera />上传头像</button>
+      <p v-if="pendingFile" class="pending-tip">已选择图片，点击「确认上传」后生效</p>
       <p>JPG / PNG，最多 5 MB，私信中可见</p>
     </div>
   </div>
@@ -149,6 +180,19 @@ onUnmounted(() => window.removeEventListener('focus', load))
 .profile-photo p {
   font-size: 0.87rem;
   margin-top: 6px;
+}
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.profile-actions .plain {
+  border: 1px solid var(--edge);
+  padding: 10px 18px;
+}
+.profile-photo .pending-tip {
+  color: var(--accent);
+  font-weight: 600;
 }
 .profile-change {
   border-top: 1px solid var(--line);

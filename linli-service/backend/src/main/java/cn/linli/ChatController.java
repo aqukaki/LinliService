@@ -53,20 +53,41 @@ class ChatController extends Business {
 
     @GetMapping("/unread")
     Api unread() {
-        return Api.ok(
+        long me = viewer().id();
+        long direct =
                 db.count(
                         "select count(*) from direct_message m join sys_user u on u.id=m.sender_id"
                                 + " join sys_role r on r.id=u.role_id where m.recipient_id=? and"
                                 + " m.read_at is null and not exists (select 1 from chat_clear c"
                                 + " where c.owner_id=m.recipient_id and c.peer_id=m.sender_id and c.last_id>=m.id) and "
                                 + ACTIVE,
-                        viewer().id()));
+                        me);
+        long groups =
+                db.count(
+                        "select count(*) from chat_group_message m join chat_group_member gm"
+                                + " on gm.group_id=m.group_id and gm.user_id=?"
+                                + " where m.sender_id<>? and m.id>gm.last_read_id",
+                        me,
+                        me);
+        return Api.ok(direct + groups);
     }
 
-    // Only expose staff, prior contacts and exact resident name matches.
+    // Only expose staff, prior contacts and fuzzy resident name matches.
     @GetMapping("/people")
     Api people(@RequestParam(defaultValue = "") String name) {
         long me = viewer().id();
+        String term = name.strip();
+        String filter = term.isEmpty() ? "" : " or lower(u.name) like ? escape '!'";
+        List<Object> args = new ArrayList<>(List.of(me, me, me, me));
+        if (!term.isEmpty()) {
+            args.add(
+                    "%"
+                            + term.toLowerCase(Locale.ROOT)
+                                    .replace("!", "!!")
+                                    .replace("%", "!%")
+                                    .replace("_", "!_")
+                            + "%");
+        }
         return Api.ok(
                 db.list(
                         """
@@ -85,15 +106,12 @@ left join (
   ) both_sides group by peer
 ) recent on recent.peer=u.id
 left join direct_message m on m.id=recent.latest
-where u.id<>? and (m.id is not null or r.code='STAFF' or u.name=?) and
-"""
+where u.id<>? and (m.id is not null or r.code='STAFF'"""
+                                + filter
+                                + ") and "
                                 + ACTIVE
-                                + " order by m.id desc,u.id",
-                        me,
-                        me,
-                        me,
-                        me,
-                        name.strip()));
+                                + " order by m.id desc,u.id limit 80",
+                        args.toArray()));
     }
 
     @GetMapping("/{peer}")
