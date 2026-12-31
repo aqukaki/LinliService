@@ -119,7 +119,7 @@ async function password() {
         >
       </nav>
       <BellLink v-if="!u.mustChangePassword" />
-      <StationCat v-if="['/r','/s'].includes(route.path)" interactive />
+      <StationCat interactive />
       <SeniorMode />
       <RouterLink to="/profile" class="identity" title="个人资料" :aria-label="u.name + '，个人资料'"><MediaImage v-if="u.avatarId" class="user-avatar" :path="'/avatars/'+u.avatarId" alt=""/><UserRound v-else/><span>{{ u.name }}</span></RouterLink>
       <button class="plain" @click="logout" aria-label="退出登录" title="退出登录"><LogOut /></button>
