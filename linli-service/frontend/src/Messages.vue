@@ -1,7 +1,7 @@
 <script setup>
-import { ref, inject } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { send, qs, dateTime, warn, useAuth } from './api'
+import { send, qs, dateTime, warn, success, useAuth } from './api'
 import PageList from './PageList.vue'
 import { ChevronRight } from 'lucide-vue-next'
 const router = useRouter(),
@@ -18,8 +18,26 @@ async function read(item) {
     warn(e.message)
   }
 }
-const chat = inject('unreadChat'),
-  eligible = useAuth().user.role !== 'ADMIN'
+async function remove(item) {
+  try {
+    await send('/messages/' + item.id, {}, 'DELETE')
+    success('消息已删除')
+    list.value.refresh()
+  } catch (e) {
+    warn(e.message)
+  }
+}
+async function removeRead() {
+  if (!window.confirm('删除全部已读消息？')) return
+  try {
+    await send('/messages/read', {}, 'DELETE')
+    success('已删除全部已读消息')
+    list.value.load()
+  } catch (e) {
+    warn(e.message)
+  }
+}
+const eligible = useAuth().user.role !== 'ADMIN'
 const resident = useAuth().user.role === 'RESIDENT'
 </script>
 <template>
@@ -27,9 +45,9 @@ const resident = useAuth().user.role === 'RESIDENT'
     <div class="row">
       <h2>消息中心</h2>
       <div class="actions">
-        <RouterLink v-if="eligible" class="btn primary" to="/chat"
-          >邻里私信{{ chat ? '（' + chat + ' 条未读）' : '' }}</RouterLink
-        ><button @click="read()">全部已读</button>
+        <RouterLink v-if="eligible" class="btn primary" to="/chat">邻里私信</RouterLink
+        ><button @click="read()">全部已读</button
+        ><button @click="removeRead()">删除已读</button>
       </div>
     </div>
   </Teleport>
@@ -61,7 +79,10 @@ const resident = useAuth().user.role === 'RESIDENT'
           </div>
           <h3>{{ r.summary }}</h3>
         </div>
-        <button @click="read(r)">查看详情<ChevronRight /></button>
+        <div class="actions">
+          <button v-if="r.readAt" @click="remove(r)">删除</button>
+          <button @click="read(r)">查看详情<ChevronRight /></button>
+        </div>
       </div>
     </PageList>
   </section>

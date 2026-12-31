@@ -243,4 +243,21 @@ class MessageController extends Business {
                     User.me().id());
         return count();
     }
+
+    @DeleteMapping("/{id}")
+    @Transactional
+    Api remove(@PathVariable long id) {
+        long me = User.me().id();
+        Row r = db.one("select id,read_at from notification where id=? and recipient_id=?", id, me);
+        if (r.str("readAt") == null) throw new Problem(409, "MESSAGE_UNREAD", "仅可删除已读消息");
+        db.exec("delete from notification where id=? and recipient_id=? and read_at is not null", id, me);
+        return count();
+    }
+
+    @DeleteMapping("/read")
+    @Transactional
+    Api removeRead() {
+        db.exec("delete from notification where recipient_id=? and read_at is not null", User.me().id());
+        return count();
+    }
 }

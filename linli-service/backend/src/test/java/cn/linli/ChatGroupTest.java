@@ -122,6 +122,29 @@ class ChatGroupTest extends ApiTest {
     }
 
     @Test
+    void memberLeavesGroup() throws Exception {
+        var s = login("staff");
+        var r = login("resident");
+        var n = login("neighbor");
+        String gid = s.post("/chat/groups", data("name", "可退群")).asText();
+        s.post("/chat/groups/" + gid + "/members", data("members", r.me.get("id").asText()));
+        r.post("/chat/groups/" + gid, data("body", "我先走了", "requestId", "l1"));
+        assertEquals(1, s.get("/chat/unread").asInt());
+
+        n.call("DELETE", "/chat/groups/" + gid + "/members/me", null, 404);
+        r.call("DELETE", "/chat/groups/" + gid + "/members/me", null, 200);
+        assertFalse(r.get("/chat/groups").toString().contains("可退群"));
+        r.call("GET", "/chat/groups/" + gid, null, 404);
+        r.call("GET", "/chat/groups/" + gid + "/members", null, 404);
+        r.call("POST", "/chat/groups/" + gid, data("body", "x", "requestId", "l2"), 404);
+        r.call("DELETE", "/chat/groups/" + gid + "/members/me", null, 404);
+        assertEquals(1, s.get("/chat/groups/" + gid + "/members").get("members").size());
+        assertEquals(1, s.get("/chat/groups/" + gid).get("records").size());
+        s.call("DELETE", "/chat/groups/" + gid + "/members/me", null, 409);
+        assertEquals(1, s.get("/chat/groups/" + gid + "/members").get("members").size());
+    }
+
+    @Test
     void groupPagingAndMembershipIsolation() throws Exception {
         var s = login("staff");
         var r = login("resident");

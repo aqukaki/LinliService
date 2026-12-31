@@ -248,4 +248,46 @@ class CommunityTest extends ApiTest {
             db.exec("delete from facility where id=?", f);
         }
     }
+
+    @Test
+    @Transactional
+    void deleteOnlyReadMessages() throws Exception {
+        var r = login("resident");
+        var other = login("neighbor");
+        long me = r.me.get("id").asLong();
+        long otherId = other.me.get("id").asLong();
+        long unread =
+                db.insert(
+                        "insert into notification(recipient_id,category,summary,link) values(?,?,?,?)",
+                        me,
+                        "业务",
+                        "待读消息",
+                        "/r/mine");
+        long read =
+                db.insert(
+                        "insert into notification(recipient_id,category,summary,link,read_at)"
+                                + " values(?,?,?,?,?)",
+                        me,
+                        "业务",
+                        "已读消息",
+                        "/r/mine",
+                        LocalDateTime.now());
+        long others =
+                db.insert(
+                        "insert into notification(recipient_id,category,summary,link,read_at)"
+                                + " values(?,?,?,?,?)",
+                        otherId,
+                        "业务",
+                        "他人消息",
+                        "/r/mine",
+                        LocalDateTime.now());
+        r.call("DELETE", "/messages/" + unread, null, 409);
+        other.call("DELETE", "/messages/" + read, null, 404);
+        r.call("DELETE", "/messages/" + read, null, 200);
+        assertEquals(0, db.count("select count(*) from notification where id=?", read));
+        r.call("DELETE", "/messages/read", null, 200);
+        assertEquals(0, db.count("select count(*) from notification where id=?", read));
+        assertEquals(1, db.count("select count(*) from notification where id=?", unread));
+        assertEquals(1, db.count("select count(*) from notification where id=?", others));
+    }
 }

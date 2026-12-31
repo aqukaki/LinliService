@@ -45,9 +45,9 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <RouterLink class="bell" to="/messages" title="消息中心" :aria-label="'消息中心，' + (count + chat) + ' 条未读'"
-    ><Bell /><span>消息中心</span><b v-if="count + chat" :key="count + chat">{{
-      count + chat > 99 ? '99+' : count + chat
+  <RouterLink class="bell" to="/messages" title="消息中心" :aria-label="'消息中心，' + count + ' 条未读'"
+    ><Bell /><span>消息中心</span><b v-if="count" :key="count">{{
+      count > 99 ? '99+' : count
     }}</b></RouterLink
   >
 </template>

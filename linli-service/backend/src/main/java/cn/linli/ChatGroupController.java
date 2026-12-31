@@ -83,6 +83,18 @@ order by coalesce(m.id,0) desc,g.id desc
         return Api.ok(true);
     }
 
+    @DeleteMapping("/{id}/members/me")
+    @Transactional
+    Api leave(@PathVariable long id) {
+        long me = viewer().id();
+        Row group = db.lock("chat_group", id);
+        if (group.num("ownerId") == me)
+            throw new Problem(409, "OWNER_CANNOT_LEAVE", "群主不能退出社群，请解散社群");
+        if (db.exec("delete from chat_group_member where group_id=? and user_id=?", id, me) != 1)
+            throw Problem.missing();
+        return Api.ok(true);
+    }
+
     private List<Long> parseMembers(String raw) {
         if (raw == null) return List.of();
         var ids = new LinkedHashSet<Long>();

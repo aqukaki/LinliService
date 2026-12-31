@@ -15,6 +15,7 @@ import {
   Users,
   UserPlus,
   X,
+  LogOut,
 } from 'lucide-vue-next'
 import { send, useAuth, dateTime, dateText, timeText, warn, success } from './api'
 import MediaImage from './MediaImage.vue'
@@ -180,7 +181,31 @@ async function open(p) {
 }
 const clearDialog = ref()
 const dissolveDialog = ref()
+const leaveDialog = ref()
 const dissolving = ref(false)
+const leaving = ref(false)
+function confirmLeave() {
+  membersDialog.value?.close()
+  leaveDialog.value?.showModal()
+}
+async function leaveGroup() {
+  const current = peer.value
+  if (!current || current.kind !== 'group' || leaving.value) return
+  leaving.value = true
+  try {
+    await send('/chat/groups/' + current.id + '/members/me', {}, 'DELETE')
+    leaveDialog.value?.close()
+    delete drafts.value[keyOf(current)]
+    if (same(peer.value, current)) back()
+    success('已退出群聊')
+    directory()
+  } catch (e) {
+    leaveDialog.value?.close()
+    warn(e.message)
+  } finally {
+    leaving.value = false
+  }
+}
 function confirmDissolve() {
   dissolveDialog.value.showModal()
 }
@@ -607,6 +632,16 @@ onUnmounted(() => {
             <Users />
           </button>
           <button
+            v-if="!isOwner"
+            class="plain dm-leave"
+            aria-label="退出群聊"
+            title="退出群聊"
+            :disabled="leaving"
+            @click="confirmLeave"
+          >
+            <LogOut />
+          </button>
+          <button
             v-if="isOwner"
             class="plain dm-dissolve"
             aria-label="解散社群"
@@ -669,6 +704,21 @@ onUnmounted(() => {
           <button autofocus :disabled="dissolving" @click="dissolveDialog.close()">取消</button>
           <button class="dm-confirm" :disabled="dissolving" @click="dissolveGroup">
             {{ dissolving ? '解散中…' : '确认解散' }}
+          </button>
+        </div>
+      </dialog>
+      <dialog
+        v-if="peer.kind === 'group' && !isOwner"
+        ref="leaveDialog"
+        aria-labelledby="leave-title"
+        @cancel="leaving && $event.preventDefault()"
+      >
+        <h3 id="leave-title">退出群聊「{{ peer.name }}」？</h3>
+        <p>退出后将不再接收该社群的消息，社群记录也不再可见。其他成员仍可继续查看和发送消息。</p>
+        <div class="actions">
+          <button autofocus :disabled="leaving" @click="leaveDialog.close()">取消</button>
+          <button class="dm-confirm" :disabled="leaving" @click="leaveGroup">
+            {{ leaving ? '退出中…' : '确认退出' }}
           </button>
         </div>
       </dialog>
@@ -904,6 +954,9 @@ onUnmounted(() => {
       </div>
     </form>
     <div v-else class="actions">
+      <button type="button" class="dm-leave" :disabled="leaving" @click="confirmLeave">
+        退出群聊
+      </button>
       <button type="button" @click="membersDialog.close()">关闭</button>
     </div>
   </dialog>
@@ -1334,7 +1387,7 @@ onUnmounted(() => {
 .dm-clear {
   margin-left: auto;
 }
-.dm-clear, .dm-confirm, .dm-dissolve {
+.dm-clear, .dm-confirm, .dm-dissolve, .dm-leave {
   color: var(--error);
 }
 .dm-heading h3 {
