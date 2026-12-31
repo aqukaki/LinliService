@@ -48,18 +48,20 @@ async function load() {
 onMounted(load);
 </script>
 <template>
-  <div class="row">
-    <h1>社区业务概览</h1>
-    <form class="filters report-range" @submit.prevent="load">
-      <input
-        type="date"
-        aria-label="起始日期"
-        v-model="from"
-        required
-      />至<input type="date" aria-label="结束日期" v-model="to" required />
-      <button class="primary" :disabled="loading">查询统计</button>
-    </form>
-  </div>
+  <Teleport to="#page-head" defer>
+    <div class="row">
+      <h2>社区业务概览</h2>
+      <form class="filters report-range" @submit.prevent="load">
+        <input
+          type="date"
+          aria-label="起始日期"
+          v-model="from"
+          required
+        />至<input type="date" aria-label="结束日期" v-model="to" required />
+        <button class="primary" :disabled="loading">查询统计</button>
+      </form>
+    </div>
+  </Teleport>
   <p class="error" v-if="error">{{ error }}</p>
   <section v-if="report">
     <p>

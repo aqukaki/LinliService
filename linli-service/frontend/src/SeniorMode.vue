@@ -116,6 +116,9 @@ html.senior .control:focus-within {
 html.senior .panel {
   border: 1px solid var(--line);
 }
+html.senior .page-head {
+  --page-title-h: 59px;
+}
 
 /* 更大的触控与输入区域 */
 html.senior :is(button, .btn, .tabs a),

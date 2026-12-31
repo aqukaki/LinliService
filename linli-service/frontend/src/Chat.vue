@@ -241,12 +241,14 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div class="dm-top row">
-    <h2>
-      邻里私信 <small v-if="total">{{ total }} 条未读</small>
-    </h2>
-    <RouterLink to="/messages">业务通知</RouterLink>
-  </div>
+  <Teleport to="#page-head" defer>
+    <div class="dm-top row">
+      <h2>
+        邻里私信 <small v-if="total">{{ total }} 条未读</small>
+      </h2>
+      <RouterLink to="/messages">业务通知</RouterLink>
+    </div>
+  </Teleport>
   <p v-if="failed" role="alert" class="error">同步失败 <button @click="refresh">重试</button></p>
   <section class="dm panel" :class="{ talking: peer }">
     <aside>

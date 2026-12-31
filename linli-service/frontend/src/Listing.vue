@@ -94,13 +94,15 @@ watch(
 defineExpose({ refresh: () => load(page.value) })
 </script>
 <template>
-  <section class="panel listing">
+  <Teleport to="#page-head" defer>
     <div class="row">
       <h2>
         {{ title[kind] }} <small>{{ total }} 条</small>
       </h2>
       <button v-if="create" class="primary" @click="$emit('create')"><Plus />{{ create }}</button>
     </div>
+  </Teleport>
+  <section class="panel listing">
     <form v-if="filters" class="filters" @submit.prevent="load()">
       <template v-if="kind === 'events'">
         <select v-model="targetType" aria-label="操作对象" @change="load()">

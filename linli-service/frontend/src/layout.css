@@ -250,8 +250,35 @@ nav a.active {
   flex: 1;
   min-width: 134px;
 }
-.listing > .row {
-  margin-bottom: 14px;
+.page-head {
+  --page-title-h: 46px;
+  margin-bottom: 18px;
+}
+.page-head:not(:has(*)) {
+  display: none;
+}
+.page-head > .row {
+  width: 100%;
+  min-height: var(--page-title-h);
+  margin: 0;
+  align-items: flex-start;
+}
+.page-head .filters {
+  margin: 0;
+}
+.page-head .dm-top {
+  margin: 0;
+  width: 100%;
+}
+.page-head h2 {
+  display: flex;
+  align-items: center;
+  min-height: var(--page-title-h);
+  border-inline-start: 6px solid #ff8151;
+  padding-inline-start: 12px;
+}
+.listing > .filters:first-child {
+  margin-top: 0;
 }
 .line {
   border-top: 1px solid var(--line);
@@ -455,10 +482,6 @@ dialog .actions {
   .editor form > .actions { position: static }
 }
 
-.listing > .row h2 {
-  border-inline-start: 6px solid #ff8151;
-  padding-inline-start: 12px;
-}
 @media (prefers-reduced-motion: no-preference) {
   @keyframes stamp {
     from {transform: scale(.84) rotate(-5deg)}

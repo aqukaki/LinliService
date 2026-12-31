@@ -97,11 +97,13 @@ function done() {
 onMounted(load)
 </script>
 <template>
-  <div class="panel listing">
+  <Teleport to="#page-head" defer>
     <div class="row">
       <h2>{{ admin ? '公共设施管理' : '公共设施预约' }}</h2>
       <button class="primary" v-if="admin" @click="create"><Plus />新增设施</button>
     </div>
+  </Teleport>
+  <div class="panel listing">
     <p v-if="!facilities.length" class="empty">
       <CalendarRange />{{ admin ? '请先新增社区公共设施' : '暂无设施，请等待管理员添加' }}
     </p>

@@ -113,13 +113,15 @@ onMounted(() => {
 })
 </script>
 <template>
-  <section class="panel listing">
+  <Teleport to="#page-head" defer>
     <div class="row">
       <h2>{{ help ? '邻里互助' : '失物招领' }}</h2>
       <button class="primary" v-if="!staff" @click="create()">
         <Plus />{{ help ? '发布求助' : '发布失物招领' }}
       </button>
     </div>
+  </Teleport>
+  <section class="panel listing">
     <div class="tabs" v-if="!staff">
       <button
         v-for="[value, label] in [

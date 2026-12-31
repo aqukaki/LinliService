@@ -23,7 +23,7 @@ const chat = inject('unreadChat'),
 const resident = useAuth().user.role === 'RESIDENT'
 </script>
 <template>
-  <section class="panel listing">
+  <Teleport to="#page-head" defer>
     <div class="row">
       <h2>消息中心</h2>
       <div class="actions">
@@ -32,6 +32,8 @@ const resident = useAuth().user.role === 'RESIDENT'
         ><button @click="read()">全部已读</button>
       </div>
     </div>
+  </Teleport>
+  <section class="panel listing">
     <div class="filters">
       <select v-model="unread" aria-label="阅读状态">
         <option value="">全部消息</option>

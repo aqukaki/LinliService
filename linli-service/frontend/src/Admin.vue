@@ -152,8 +152,12 @@ async function open(action, r = {}) {
     </div>
   </section>
   <NameQueue v-if="kind === 'users'" @changed="list?.refresh()" />
+  <Teleport v-if="kind === 'roles'" to="#page-head" defer>
+    <div class="row">
+      <h2>角色权限</h2>
+    </div>
+  </Teleport>
   <section v-if="kind === 'roles'" class="panel">
-    <h2>角色权限</h2>
     <div class="line" v-for="(text, key) of descriptions">
       <strong>{{ roles[key] }}</strong>
       <p>{{ text }}</p>

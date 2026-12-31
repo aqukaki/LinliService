@@ -126,8 +126,12 @@ async function password() {
     </div>
   </header>
   <main class="wrap content">
+    <div class="page-head" id="page-head">
+      <div v-if="['/profile', '/password'].includes($route.path)" class="row">
+        <h2>{{ u.mustChangePassword ? '请修改初始密码' : '个人资料' }}</h2>
+      </div>
+    </div>
     <section v-if="['/profile', '/password'].includes($route.path)" class="panel narrow">
-      <h2>{{ u.mustChangePassword ? '请修改初始密码' : '个人资料' }}</h2>
       <p>{{ u.name }} · {{ roles[u.role] }}　{{ u.buildingName }} {{ u.roomNo }}</p>
       <ProfileTools v-if="['RESIDENT','STAFF'].includes(u.role)"/>
       <form v-if="!u.mustChangePassword" @submit.prevent="save">
