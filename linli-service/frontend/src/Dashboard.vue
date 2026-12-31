@@ -1,4 +1,5 @@
 <script setup>
+import StreetScene from './StreetScene.vue'
 import { onMounted, ref, inject, computed } from 'vue'
 import {
   MessageCircle,
@@ -29,7 +30,14 @@ const chat = inject('unreadChat')
 const quick = [
   ['便民报修', Wrench, 'repairs', '/tickets?kind=REPAIR', '家里或楼道哪里坏了？', '提交维修需求'],
   ['投诉建议', MessagesSquare, 'feedback', '/tickets?kind=FEEDBACK', '说说你的想法', '反馈社区问题'],
-  ['访客预约', UserRoundPlus, 'visits', '/visits?displayStatus=PENDING', '给来访的亲友登记', '登记来访信息'],
+  [
+    '访客预约',
+    UserRoundPlus,
+    'visits',
+    '/visits?displayStatus=PENDING',
+    '给来访的亲友登记',
+    '登记来访信息',
+  ],
   ...(staff
     ? [['闲置物品', Package, 'items', '/items?status=PENDING', '待审核']]
     : [
@@ -57,7 +65,7 @@ const tones = {
 }
 function matches({ name, hint, keywords = '' }) {
   const term = query.value.trim()
-  return [name, hint, keywords].some(text => text.includes(term))
+  return [name, hint, keywords].some((text) => text.includes(term))
 }
 const shownQuick = computed(() =>
   quick
@@ -109,8 +117,30 @@ onMounted(load)
 </script>
 <template>
   <div class="dashboard">
-    <div class="row dash-tools">
+    <StreetScene class="hero" :market="staff ? '/s/items' : '/r/neighbors/items'">
       <span class="today"><CalendarDays />{{ date }}</span>
+      <h1>
+        {{ staff ? '社区工作台' : '欢迎回家，' }}<span v-if="!staff">{{ u.name }}</span>
+      </h1>
+      <form class="service-search" role="search" @submit.prevent="openMatch">
+        <Search aria-hidden="true" />
+        <input
+          v-model="query"
+          type="search"
+          aria-label="搜索社区服务"
+          placeholder="搜服务，如报修"
+          autocomplete="off"
+          @keydown.esc="query = ''"
+        />
+        <button v-if="resultCount === 1" class="plain" aria-label="打开匹配的服务">
+          <ChevronRight />
+        </button>
+      </form>
+    </StreetScene>
+    <div class="row dash-tools">
+      <h2 class="service-heading" :class="{ searching: query.trim() }" aria-live="polite">
+        {{ query.trim() ? '找到 ' + resultCount + ' 项服务' : staff ? '社区待办与服务' : '常用服务' }}
+      </h2>
       <div class="actions">
         <RouterLink class="chat-entry" to="/chat">
           <MessageCircle />邻里私信 <span v-if="chat" :key="chat">{{ chat }} 条未读</span>
@@ -120,25 +150,6 @@ onMounted(load)
         </RouterLink>
       </div>
     </div>
-    <div class="hero">
-      <img src="/neighborhood.svg" alt="" />
-      <h1>{{ staff ? '社区工作台' : '欢迎回家，' + u.name }}</h1>
-      <form class="service-search" role="search" @submit.prevent="openMatch">
-        <Search aria-hidden="true" />
-        <input
-          v-model="query"
-          type="search"
-          aria-label="搜索社区服务"
-          placeholder="搜索社区服务"
-          autocomplete="off"
-          @keydown.esc="query = ''"
-        />
-        <button v-if="resultCount === 1" class="plain" aria-label="打开匹配的服务"><ChevronRight /></button>
-      </form>
-    </div>
-    <h2 class="service-heading" aria-live="polite">
-      {{ query.trim() ? '找到 ' + resultCount + ' 项服务' : staff ? '社区待办与服务' : '常用服务' }}
-    </h2>
     <div v-if="resultCount" class="service-grid" :class="{ four: staff }">
       <CommunityLinks quick :links="shownQuick" />
       <CommunityLinks :links="shownCommunity" />
@@ -190,100 +201,106 @@ onMounted(load)
 </template>
 <style>
 .dashboard {
-  max-width: 960px;
+  max-width: 1090px;
   margin: auto;
 }
-.dash-tools,
-.dash-tools .actions {
-  gap: 10px;
+.dashboard .hero {
+  min-height: 284px;
+  padding: 3.6% 4% max(96px, 12.9%);
+  border-radius: 30px;
+  box-shadow: 0 8px 20px #3247320c;
 }
 .today,
 .dash-tools .actions a {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 0.9375rem;
 }
 .today {
-  color: var(--muted);
+  font-weight: 600;
 }
-.dash-tools .actions a {
-  padding: 8px 14px;
-  font-weight: 500;
-}
-.dash-tools .chat-entry {
-  border: none;
-  background: transparent;
-  color: var(--ink);
-}
-.dash-tools .chat-entry:hover {
-  background: var(--canvas);
-}
+.today svg,
 .dash-tools svg {
   width: 18px;
   height: 18px;
 }
-.hero {
-  position: relative;
-  isolation: isolate;
-  margin: 20px auto 28px;
-  padding: 30px 4%;
-  border-radius: 24px;
-  background: linear-gradient(110deg, var(--tint), #fff1d6);
-}
-@media (prefers-color-scheme: dark) {
-  .hero {
-    background: linear-gradient(110deg, var(--tint), #393728);
-  }
-  .hero img, .auth-mark {
-    filter: brightness(.82);
-  }
-}
-.hero img {
-  position: absolute;
-  z-index: -1;
-  width: 42%;
-  bottom: 0;
-  right: 1%;
-  max-height: 100%;
-}
 .hero h1 {
-  font-size: 1.875rem;
-  margin: 0 0 18px;
-  max-width: 58%;
-  overflow-wrap: anywhere;
+  font-size: clamp(1.85rem, 3vw, 2.55rem);
+  margin: 9px 0 21px;
+  letter-spacing: -0.045em;
+  width: 46%;
+  line-height: 1.28;
+  font-weight: 850;
+  text-wrap: balance;
+}
+.hero h1 span {
+  background: linear-gradient(transparent 74%, #ffbf41 74% 95%, transparent 95%);
+}
+.hero.night h1 span {
+  background: linear-gradient(transparent 74%, #a85f4e 74% 95%, transparent 95%);
 }
 .service-search {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   background: var(--surface);
-  width: 56%;
-  padding: 4px 7px 4px 18px;
-  border: 1px solid var(--edge);
-  border-radius: var(--r-lg);
+  width: 43%;
+  padding: 3px 6px 3px 19px;
+  border: 1px solid transparent;
+  border-radius: 40px;
   box-shadow:
-    0 2px 5px #16161608,
-    0 5px 18px #16161608;
+    0 5px 0 #22797720,
+    0 8px 18px #0c495414;
   color: var(--muted);
   transition:
-    border-color 0.18s,
-    box-shadow 0.18s;
+    box-shadow 0.22s,
+    width 0.32s;
 }
 .service-search:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--tint);
+  width: 47%;
+  box-shadow: 0 0 0 3px var(--accent);
   color: var(--accent);
 }
 .service-search input {
   border: 0;
   outline: none;
+  background: transparent;
   padding-inline: 0 8px;
-  min-height: 50px;
+}
+.service-search button {
+  border-radius: 50%;
+}
+.dash-tools {
+  margin: 24px 0 16px;
+}
+.dash-tools .actions a {
+  padding: 8px 16px;
+  border-radius: 30px;
+  min-height: 44px;
+}
+.dash-tools .chat-entry {
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+}
+.dash-tools .chat-entry:hover {
+  background: var(--tint);
 }
 .service-heading {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.service-heading::before {
+  content: '';
+  width: 9px;
+  height: 23px;
+  background: #ff774e;
+  border-radius: 12px;
+  rotate: 12deg;
 }
 .twins {
   display: grid;
@@ -291,9 +308,7 @@ onMounted(load)
   gap: 24px;
 }
 .twins .panel {
-  border: 0;
-  box-shadow: none;
-  padding: 0;
+  padding: 14px 22px;
 }
 .twins h3 {
   font-size: 1rem;
@@ -330,37 +345,35 @@ onMounted(load)
   white-space: nowrap;
 }
 @media (max-width: 48rem) {
-  .hero {
-    margin: 14px auto 22px;
-    padding: 20px 14px 14px;
+  .dashboard .hero {
+    padding: 16px 16px min(45%, 206px);
+    border-radius: 24px;
   }
   .hero h1 {
-    font-size: 1.25rem;
-    min-height: 44px;
-    margin: 0 0 12px;
-    display: flex;
-    align-items: center;
-  }
-  .hero img {
-    bottom: 74px;
-    max-height: 72px;
-  }
-  .service-search {
+    font-size: 1.5rem;
     width: 100%;
+    margin: 13px 0;
   }
-  .service-search input {
-    min-height: 44px;
-  }
-  .dash-tools .actions a {
-    padding: 7px 10px;
-  }
-  .dash-tools .actions {
-    gap: 4px;
-    justify-content: space-between;
+  .service-search,
+  .service-search:focus-within {
     width: 100%;
   }
   .today {
-    display: none;
+    font-size: 0.875rem;
+    min-height: 28px;
+    max-width: calc(100% - 88px);
+  }
+  .dash-tools {
+    margin: 10px 0;
+  }
+  .dash-tools .actions a {
+    padding: 6px 12px;
+  }
+  .dash-tools .actions {
+    gap: 5px;
+  }
+  .service-heading {
+    font-size: 1.125rem;
   }
   .twins {
     grid-template-columns: 1fr;
@@ -368,6 +381,38 @@ onMounted(load)
   }
   .twins .row {
     margin-bottom: 4px;
+  }
+}
+@media (max-width: 32rem) {
+  .dash-tools .actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .dash-tools .actions a {
+    padding-inline: 9px;
+  }
+  html.senior .dash-tools .actions a {
+    font-size: 0.875rem;
+    padding-inline: 8px;
+  }
+  html.senior .dash-tools .actions a svg {
+    display: none;
+  }
+  .service-heading {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .service-heading.searching {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+  }
+  .twins .panel {
+    padding: 10px 14px;
   }
 }
 </style>

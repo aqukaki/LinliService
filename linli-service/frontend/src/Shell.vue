@@ -1,4 +1,5 @@
 <script setup>
+import StationCat from './StationCat.vue'
 import BellLink from './BellLink.vue'
 import Chat from './Chat.vue'
 import Messages from './Messages.vue'
@@ -13,7 +14,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { ref, computed, provide } from 'vue'
 import { LogOut, UserRound } from 'lucide-vue-next'
 import {
-  PanelLeft,
+  PanelLeftOpen,
+  PanelLeftClose,
   House,
   Users,
   ChartColumn,
@@ -90,16 +92,20 @@ async function password() {
 }
 </script>
 <template>
-  <header :class="{ collapsed }">
+  <button
+    class="plain rail-toggle"
+    aria-controls="app-sidebar"
+    :aria-expanded="!collapsed"
+    :aria-label="collapsed ? '展开侧栏' : '收起侧栏'"
+    :title="collapsed ? '展开侧栏' : '收起侧栏'"
+    @click="collapsed = !collapsed"
+  >
+    <PanelLeftOpen v-if="collapsed" />
+    <PanelLeftClose v-else />
+  </button>
+  <header id="app-sidebar" :class="{ collapsed }">
     <div class="wrap bar">
       <RouterLink class="brand" :to="home[u.role]"><img src="/logo.svg?v=garden" alt="" />邻里通</RouterLink>
-      <button
-        class="plain rail-toggle"
-        :aria-expanded="!collapsed"
-        :aria-label="collapsed ? '展开侧栏' : '收起侧栏'"
-        :title="collapsed ? '展开侧栏' : '收起侧栏'"
-        @click="collapsed = !collapsed"
-      ><PanelLeft /></button>
       <nav aria-label="主导航" v-if="!u.mustChangePassword">
         <RouterLink
           v-for="[path, text, icon] of nav"
@@ -113,6 +119,7 @@ async function password() {
         >
       </nav>
       <BellLink v-if="!u.mustChangePassword" />
+      <StationCat v-if="['/r','/s'].includes(route.path)" interactive />
       <SeniorMode />
       <RouterLink to="/profile" class="identity" title="个人资料" :aria-label="u.name + '，个人资料'"><MediaImage v-if="u.avatarId" class="user-avatar" :path="'/avatars/'+u.avatarId" alt=""/><UserRound v-else/><span>{{ u.name }}</span></RouterLink>
       <button class="plain" @click="logout" aria-label="退出登录" title="退出登录"><LogOut /></button>

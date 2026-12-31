@@ -1,7 +1,8 @@
 <script setup>
+import StationCat from './StationCat.vue'
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Plus, Search, ChevronLeft, ChevronRight, Inbox, RotateCw } from 'lucide-vue-next'
+import { Plus, Search, ChevronLeft, ChevronRight, RotateCw } from 'lucide-vue-next'
 import { send, qs, useAuth, warn, roles } from './api'
 import { dictMap, paths, states, label, title } from './labels'
 const props = defineProps({ kind: String, create: String })
@@ -144,7 +145,7 @@ defineExpose({ refresh: () => load(page.value) })
     <div v-if="error" class="empty">{{ error }} <button @click="load()">重新加载</button></div>
     <div v-else-if="loading" class="empty">正在加载…</div>
     <div v-else-if="!records.length" class="empty">
-      <Inbox /> 暂无{{ keyword || status || categoryId ? '符合条件的' : '' }}记录
+      <StationCat /> 暂无{{ keyword || status || categoryId ? '符合条件的' : '' }}记录
     </div>
     <slot v-else :rows="records" />
     <div v-if="total > size" class="pager">

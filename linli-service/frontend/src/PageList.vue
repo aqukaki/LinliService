@@ -1,7 +1,7 @@
 <script setup>
+import StationCat from './StationCat.vue'
 import { ref, watch } from 'vue'
 import { send } from './api'
-import { Inbox } from 'lucide-vue-next'
 const props = defineProps({ url: String, empty: String })
 const data = ref(),
   error = ref(''),
@@ -33,7 +33,7 @@ defineExpose({ load, refresh: () => load(data.value?.page) })
   <p class="error" role="alert" v-if="error">{{ error }} <button @click="load()">重试</button></p>
   <p v-else-if="loading" class="empty">正在加载…</p>
   <template v-else-if="data">
-    <div v-if="!data.records.length" class="empty"><Inbox />{{ empty || '暂无记录' }}</div>
+    <div v-if="!data.records.length" class="empty"><StationCat />{{ empty || '暂无记录' }}</div>
     <slot :rows="data.records" />
     <div v-if="data.total > data.size" class="pager">
       <button :disabled="data.page === 1" @click="load(data.page - 1)">上一页</button>{{ data.page }} /

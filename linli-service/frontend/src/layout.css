@@ -17,54 +17,120 @@ nav a:hover {
   color: var(--ink);
 }
 nav a.active {
-  background: var(--tint);
-  color: var(--accent);
-  font-weight: 600;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.bar .station-cat {display: none}
+@media (min-height: 45rem) and (width > 68rem) {
+  header .bar .station-cat {
+    grid-area: 4 / 1 / 5 / -1;
+    display: block;
+    width: min(82%, 176px);
+    justify-self: center;
+    align-self: end;
+    margin-bottom: 14px;
+  }
 }
 @media (width > 68rem) {
   #app:has(> header) {
-    --rail: 15rem;
-    padding-left: var(--rail);
+    --rail: min(14rem, 264px);
+    --rail-space: var(--rail);
+    padding-left: var(--rail-space);
   }
   #app:has(> header.collapsed) {
-    --rail: 76px;
+    --rail-space: 0px;
+  }
+  header.collapsed + .content {
+    padding-inline: 56px;
+  }
+  #app > .rail-toggle {
+    display: inline-flex;
+    position: fixed;
+    z-index: 21;
+    top: 14px;
+    left: calc(var(--rail) - 62px);
+    width: 46px;
+    height: 46px;
+    color: var(--ink);
+  }
+  #app > .rail-toggle[aria-expanded="false"] {
+    left: 4px;
+    top: 32px;
+    color: var(--accent);
+    background: var(--surface);
+    border: 1px solid var(--edge);
+    box-shadow: var(--shade);
+    outline-offset: -4px;
+  }
+  #app > .rail-toggle:hover {
+    background: var(--tint);
+  }
+  #app > header.collapsed {
+    visibility: hidden;
+    border: 0;
   }
   #app > header {
     position: fixed;
     inset: 0 auto 0 0;
-    width: var(--rail);
-    overflow-y: auto;
-    overflow-x: hidden;
+    width: var(--rail-space);
+    overflow: hidden;
     border: 0;
     border-right: 1px solid var(--line);
-    background: var(--canvas);
+    background: var(--surface);
   }
   @media (prefers-reduced-motion: no-preference) {
     #app:has(> header) {
-      transition: padding-left .18s ease;
+      transition: padding-left .2s ease;
     }
     #app > header {
-      transition: width .18s ease;
+      transition: width .2s ease, visibility .2s;
+    }
+    header + .content {
+      transition: padding-inline .2s ease;
+    }
+    #app > .rail-toggle {
+      transition: left .2s ease, top .2s ease, background-color .16s;
     }
   }
   header .bar {
+    position: absolute;
+    right: 0;
+    width: calc(var(--rail) - 1px);
+    height: 100%;
+    overflow: hidden auto;
+    scroll-padding-top: 68px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 46px;
     grid-template-rows: auto auto auto 1fr auto auto;
-    min-height: 100%;
     padding: 14px 12px;
     gap: 4px;
     font-size: .9375rem;
   }
   .bar .brand {
-    padding-left: 10px;
+    grid-area: 1 / 1 / 2 / -1;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
+    margin-top: -14px;
+    min-height: 60px;
+    padding: 14px 50px 0 10px;
+    outline-offset: -4px;
+    font-size: 1.35rem;
+    letter-spacing: .04em;
   }
-  .bar .rail-toggle {
-    display: inline-flex;
+  .bar .brand img {width: 38px}
+  .bar nav a {min-height: 50px; border-radius: 16px}
+  header .bar .identity {
+    background: var(--canvas);
+    border-radius: 24px;
+    padding-block: 5px;
   }
   .bar nav {
-    gap: 3px;
-    margin-top: 20px;
+    gap: 7px;
+    margin-top: 32px;
     flex-direction: column;
     align-items: stretch;
     grid-column: 1 / -1;
@@ -88,6 +154,7 @@ nav a.active {
   }
   .bar .bell {
     grid-row: 3;
+    margin-top: 8px;
   }
   .bar .bell span {
     display: inline;
@@ -108,30 +175,6 @@ nav a.active {
   }
   .bar .identity:hover {
     color: var(--accent);
-  }
-  .collapsed .bar {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto auto 1fr auto auto auto;
-  }
-  .collapsed .brand {
-    display: none;
-  }
-  .collapsed .bar :is(nav a, .bell, .senior-mode, .identity) {
-    justify-content: center;
-    padding-inline: 0;
-  }
-  .collapsed .bar span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .collapsed .bar .bell b {
-    position: absolute;
-  }
-  .collapsed .bar > button:last-child {
-    grid-row: 7;
   }
 }
 .row,
@@ -162,14 +205,14 @@ nav a.active {
   gap: 4px;
   width: fit-content;
   max-width: 100%;
-  background: var(--canvas);
+  background: var(--surface);
   border: 1px solid var(--line);
   padding: 4px;
   border-radius: var(--r-md);
   margin-bottom: 20px;
 }
 .tabs a {
-  border-radius: var(--r-xs);
+  border-radius: 10px;
   padding: 11px 16px;
   font-size: 0.9375rem;
   color: var(--muted);
@@ -181,8 +224,8 @@ nav a.active {
   color: var(--accent);
 }
 .tabs a.active {
-  background: var(--surface);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 650;
   box-shadow:
     0 1px 3px #0f1b2d1f,
@@ -239,7 +282,7 @@ nav a.active {
   color: var(--muted);
   padding: 48px 0;
 }
-.empty svg {
+.empty > svg {
   width: 36px;
   height: 36px;
   stroke-width: 1.2;
@@ -303,13 +346,15 @@ dialog .actions {
   nav {
     position: fixed;
     z-index: 8;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    border-radius: 22px;
+    box-shadow: 0 4px 24px #19373220;
     justify-content: space-around;
     background: var(--surface);
     border-top: 1px solid var(--line);
-    padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     margin: 0;
     gap: 0;
   }
@@ -408,4 +453,25 @@ dialog .actions {
 }
 @media (max-height: 24rem) {
   .editor form > .actions { position: static }
+}
+
+.listing > .row h2 {
+  border-inline-start: 6px solid #ff8151;
+  padding-inline-start: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes stamp {
+    from {transform: scale(.84) rotate(-5deg)}
+    55% {transform: scale(1.04) rotate(1deg)}
+  }
+  @keyframes arrive {
+    from {opacity: .3; translate: -10px 0}
+  }
+  nav a.active svg, .tabs a.active {animation: stamp .32s ease-out}
+  .listing .line {animation: arrive .25s ease-out}
+  .bar nav a svg, .bar .bell svg {transition: transform .28s}
+  @media (hover:hover) {
+    .bar nav a:hover svg, .bar .bell:hover svg {transform: rotate(-10deg) scale(1.16)}
+    .listing .line:hover {background: color-mix(in srgb,var(--tint) 32%,transparent)}
+  }
 }

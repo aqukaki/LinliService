@@ -123,12 +123,12 @@ html.senior input:not([type="checkbox"]):not([type="radio"]),
 html.senior select {
   min-height: 54px;
 }
-html.senior :is(button, .btn):not(.plain):not(.senior-mode):not(.thumb):not(.person) {
+html.senior :is(button, .btn):not(.plain):not(.senior-mode):not(.thumb):not(.person):not(.station-cat) {
   padding: 12px 20px;
   border-radius: var(--r-md);
   gap: 9px;
 }
-html.senior :is(button, .btn) svg {
+html.senior :is(button, .btn) svg.lucide {
   width: 22px;
   height: 22px;
 }
@@ -266,11 +266,16 @@ html.senior .bar {
   column-gap: 8px;
   min-height: max(80px, 100%);
 }
+@media (width > 68rem) {
+  html.senior .bar :is(nav a, .bell, .identity) {
+    min-height: 54px;
+  }
+}
 html.senior .bar nav {
   margin-left: 0;
 }
 html.senior .bar nav a {
-  padding-inline: 8px;
+  padding-inline: 12px;
   min-height: 54px;
 }
 html.senior .line,
