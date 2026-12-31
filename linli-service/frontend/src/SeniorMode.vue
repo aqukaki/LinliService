@@ -308,6 +308,15 @@ html.senior .dm-body {
 html.senior .dm-msg small {
   font-size: 0.875rem;
 }
+html.senior .dm-role {
+  font-size: 0.875rem;
+  padding: 2px 10px;
+  line-height: 1.45;
+}
+html.senior .person-text strong.person-name-row,
+html.senior .dm-person-line {
+  gap: 8px;
+}
 html.senior .dm-send textarea {
   min-height: 64px;
   height: 4.5rem;

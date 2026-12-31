@@ -566,10 +566,10 @@ onUnmounted(() => {
             />
             <span v-else class="face" :class="p.role">{{ p.name.slice(0, 1) }}</span>
             <span class="person-text"
-              ><strong v-if="p.kind === 'group'"
-                >{{ p.name }} <small>社群 {{ p.memberCount }} 人</small></strong
-              ><strong v-else
-                >{{ p.name }} <small>{{ label(p) }} #{{ p.id }}</small></strong
+              ><strong class="person-name-row"
+                ><span class="person-name">{{ p.name }}</span
+                ><small v-if="p.kind === 'group'">社群 {{ p.memberCount }} 人</small
+                ><span v-else class="dm-role" :class="p.role">{{ label(p) }}</span></strong
               ><small v-if="drafts[keyOf(p)]?.trim() && !same(peer, p)" class="draft"
                 ><PencilLine /> 草稿</small
               >
@@ -628,7 +628,9 @@ onUnmounted(() => {
           <div>
             <h3>{{ peer.name }}</h3>
             <small v-if="typing" class="writing" role="status">对方正在输入<i></i><i></i><i></i></small>
-            <small v-else>{{ label(peer) }} #{{ peer.id }}</small>
+            <small v-else class="dm-role-line"
+              ><span class="dm-role" :class="peer.role">{{ label(peer) }}</span></small
+            >
           </div>
           <button
             v-if="rows.length"
@@ -824,7 +826,10 @@ onUnmounted(() => {
             @click="toggle(createSelected, p)"
           >
             <span class="face" :class="p.role">{{ p.name.slice(0, 1) }}</span>
-            <span>{{ p.name }} <small>{{ label(p) }} #{{ p.id }}</small></span>
+            <span class="dm-person-line"
+              ><span class="person-name">{{ p.name }}</span
+              ><span class="dm-role" :class="p.role">{{ label(p) }}</span></span
+            >
           </button>
           <p v-if="!createResults.length" class="empty">输入姓名关键词搜索可邀请的居民或社工</p>
         </div>
@@ -852,11 +857,10 @@ onUnmounted(() => {
       <li v-for="m in memberInfo?.members || []" :key="m.id">
         <MediaImage v-if="m.avatarId" class="face user-avatar" :path="'/avatars/' + m.avatarId" alt="" />
         <span v-else class="face" :class="m.role">{{ m.name.slice(0, 1) }}</span>
-        <span
-          >{{ m.name }}
-          <small
-            >{{ label(m) }}<template v-if="String(m.id) === String(memberInfo?.ownerId)">（群主）</template></small
-          ></span
+        <span class="dm-person-line"
+          ><span class="person-name">{{ m.name }}</span
+          ><span class="dm-role" :class="m.role">{{ label(m) }}</span
+          ><small v-if="String(m.id) === String(memberInfo?.ownerId)" class="dm-owner">群主</small></span
         >
       </li>
     </ul>
@@ -885,7 +889,10 @@ onUnmounted(() => {
           @click="toggle(inviteSelected, p)"
         >
           <span class="face" :class="p.role">{{ p.name.slice(0, 1) }}</span>
-          <span>{{ p.name }} <small>{{ label(p) }} #{{ p.id }}</small></span>
+          <span class="dm-person-line"
+            ><span class="person-name">{{ p.name }}</span
+            ><span class="dm-role" :class="p.role">{{ label(p) }}</span></span
+          >
         </button>
         <p v-if="!inviteCandidates.length" class="empty">没有可邀请的成员</p>
       </div>
@@ -1083,6 +1090,57 @@ onUnmounted(() => {
   overflow: hidden;
 }
 .person-text small {
+  font-weight: 400;
+}
+.person-text strong.person-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-overflow: clip;
+}
+.person-name-row > small {
+  flex-shrink: 0;
+  font-weight: 400;
+}
+.person-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dm-person-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dm-role-line {
+  display: inline-flex;
+  margin-top: 2px;
+}
+.dm-role {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.dm-role.STAFF {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+.dm-owner {
+  flex-shrink: 0;
   font-weight: 400;
 }
 .face {
