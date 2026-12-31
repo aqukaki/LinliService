@@ -73,8 +73,10 @@ html.senior .senior-mode:hover {
   background: color-mix(in srgb, var(--accent), var(--ink) 12%);
   color: var(--on-accent);
 }
-.bar .senior-mode {
-  margin-left: auto;
+@media (width <= 68rem) {
+  .bar .senior-mode {
+    margin-left: auto;
+  }
 }
 
 html.senior {

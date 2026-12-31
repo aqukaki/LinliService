@@ -357,18 +357,30 @@ header {
 .rail-toggle {
   display: none;
 }
-body:has(#app > header) {
-  cursor: url("/cursor-cat-spoon.svg") 2 2, auto;
+:root {
+  --pet-cursor: url("/cursor-cat-spoon.svg");
 }
-body:has(#app > header) :is(a, button, [role="button"], label, summary, select) {
-  cursor: url("/cursor-cat-spoon.svg") 2 2, pointer;
+html[data-pet="dog"] {
+  --pet-cursor: url("/cursor-dog-spoon.svg");
+}
+html[data-pet="parrot"] {
+  --pet-cursor: url("/cursor-parrot-spoon.svg");
+}
+html[data-pet="hamster"] {
+  --pet-cursor: url("/cursor-hamster-spoon.svg");
+}
+html:has(#app > header) {
+  cursor: var(--pet-cursor) 2 2, auto;
+}
+body:has(#app > header) :is(a, button, [role="button"], label, summary, select, input, option),
+body:has(#app > header) input::file-selector-button {
+  cursor: var(--pet-cursor) 2 2, pointer;
 }
 body:has(#app > header)
   :is(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not(
-        [type="color"]
-      ):not([type="button"]):not([type="submit"]),
-    textarea
+    input:not([type]), input:is([type="text"], [type="search"], [type="password"], [type="email"],
+      [type="tel"], [type="url"], [type="number"]),
+    textarea, [contenteditable="true"]
   ) {
   cursor: text;
 }

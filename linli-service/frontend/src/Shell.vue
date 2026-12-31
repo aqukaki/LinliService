@@ -1,5 +1,7 @@
 <script setup>
+import PetFace from './PetFace.vue'
 import StationCat from './StationCat.vue'
+import { pets, pet, setPet } from './pet'
 import BellLink from './BellLink.vue'
 import Chat from './Chat.vue'
 import Messages from './Messages.vue'
@@ -119,7 +121,24 @@ async function password() {
         >
       </nav>
       <BellLink v-if="!u.mustChangePassword" />
-      <StationCat interactive />
+      <div class="pet-box">
+        <StationCat interactive />
+        <div class="pet-picker" :style="{ '--index': pets.findIndex(p => p.id === pet) }" role="group" aria-label="选择侧栏小伙伴">
+          <button
+            v-for="p in pets"
+            :key="p.id"
+            type="button"
+            class="plain"
+            :class="{ active: pet === p.id }"
+            :aria-label="p.label"
+            :aria-pressed="pet === p.id"
+            :title="'换成' + p.name"
+            @click="setPet(p.id)"
+          >
+            <svg viewBox="-42 -40 84 72" aria-hidden="true"><PetFace :kind="p.id" /></svg>
+          </button>
+        </div>
+      </div>
       <SeniorMode />
       <RouterLink to="/profile" class="identity" title="个人资料" :aria-label="u.name + '，个人资料'"><MediaImage v-if="u.avatarId" class="user-avatar" :path="'/avatars/'+u.avatarId" alt=""/><UserRound v-else/><span>{{ u.name }}</span></RouterLink>
       <button class="plain" @click="logout" aria-label="退出登录" title="退出登录"><LogOut /></button>

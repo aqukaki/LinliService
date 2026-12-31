@@ -86,7 +86,15 @@ test('街景支持暂停、切换夜景和进入闲置小铺，减少动态时�
 test('老年人模式保持小猫比例，收起侧栏后手机导航仍可用', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await login(page, 'resident')
+  const mode = page.locator('.bar .senior-mode')
+  const before = await mode.boundingBox()
   await button(page, '老年人模式').click()
+  await expect(mode).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(async () => (await mode.boundingBox()).y).toBe(before.y)
+  expect((await mode.boundingBox()).x).toBe(before.x)
+  const picker = await page.locator('.pet-picker').boundingBox()
+  const lastPet = await button(page, '仓鼠').boundingBox()
+  expect(lastPet.x + lastPet.width).toBeLessThanOrEqual(picker.x + picker.width - 4)
   const cat = button(page, '摸摸小橘').locator('svg')
   await expect(cat).toBeInViewport({ ratio: 1 })
   const { width, height } = await cat.boundingBox()
@@ -107,4 +115,48 @@ test('老年人模式保持小猫比例，收起侧栏后手机导航仍可用',
   await toggle.press('Enter')
   await page.getByRole('link', { name: '首页', exact: true }).click()
   await expect(cat).toBeInViewport({ ratio: 1 })
+})
+
+test('侧栏可在小橘猫、小黄狗、小鹦鹉、小仓鼠之间切换，光标同步替换并记住选择', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await login(page, 'resident')
+  await expect(button(page, '摸摸小橘')).toBeVisible()
+  await button(page, '狗狗').click()
+  await expect(button(page, '摸摸小黄')).toBeVisible()
+  await expect(page.locator('.station-cat')).toHaveAttribute('data-kind', 'dog')
+  for (const selector of ['html', '.content', '.bar nav a', '.pet-picker button']) {
+    await expect(page.locator(selector).first()).toHaveCSS('cursor', /cursor-dog-spoon\.svg/)
+  }
+  await expect(page.locator('.service-search input')).toHaveCSS('cursor', 'text')
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.body).cursor))
+    .toContain('cursor-dog-spoon.svg')
+  await page.reload()
+  await expect(page.locator('.station-cat')).toHaveAttribute('data-kind', 'dog')
+  await button(page, '鹦鹉').click()
+  await expect(page.locator('.station-cat')).toHaveAttribute('data-kind', 'parrot')
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.body).cursor))
+    .toContain('cursor-parrot-spoon.svg')
+  await button(page, '仓鼠').click()
+  await expect(page.locator('.station-cat')).toHaveAttribute('data-kind', 'hamster')
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.body).cursor))
+    .toContain('cursor-hamster-spoon.svg')
+  await button(page, '猫咪').click()
+  await expect(page.locator('.station-cat')).toHaveAttribute('data-kind', 'cat')
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.body).cursor))
+    .toContain('cursor-cat-spoon.svg')
+})
+
+test('工作台在较矮的桌面上切换字号时底部按钮保持可见', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await login(page, 'staff')
+  const mode = page.locator('.bar .senior-mode')
+  const before = await mode.boundingBox()
+  await mode.click()
+  await expect(mode).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.bar .identity')).toBeInViewport({ ratio: 1 })
+  await expect.poll(async () => (await mode.boundingBox()).y).toBe(before.y)
 })
