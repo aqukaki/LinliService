@@ -357,6 +357,21 @@ header {
 .rail-toggle {
   display: none;
 }
+body:has(#app > header) {
+  cursor: url("/cursor-cat-spoon.svg") 2 2, auto;
+}
+body:has(#app > header) :is(a, button, [role="button"], label, summary, select) {
+  cursor: url("/cursor-cat-spoon.svg") 2 2, pointer;
+}
+body:has(#app > header)
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not(
+        [type="color"]
+      ):not([type="button"]):not([type="submit"]),
+    textarea
+  ) {
+  cursor: text;
+}
 .wrap {
   max-width: 1216px;
   padding: 0 32px;
