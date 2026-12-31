@@ -47,7 +47,7 @@ function create() {
 function schedule(f) {
   edit.value = {
     title: '开放时段',
-    hint: f.name + ' · 请使用北京时间，每位居民占一个名额。',
+    hint: f.name + '。请使用北京时间，每位居民占一个名额。',
     url: '/facilities/' + f.id + '/slots',
     fields: 'startAt endAt capacity',
     initial: { capacity: 1 },
@@ -60,7 +60,7 @@ function change(s, action, title) {
     url: '/facilities/slots/' + s.id + '/' + action,
     hint:
       s.name +
-      ' · ' +
+      '：' +
       dateTime(s.startAt) +
       ' 至 ' +
       dateTime(s.endAt) +
@@ -72,7 +72,7 @@ function toggle(f) {
     title: f.enabled ? '暂停设施' : '启用设施',
     url: '/facilities/' + f.id + '/status',
     fixed: { status: f.enabled ? 'PAUSED' : 'ACTIVE' },
-    hint: f.name + ' · 暂停后停止新预约，已预约的名额仍然有效。',
+    hint: f.name + '。暂停后停止新预约，已预约的名额仍然有效。',
   }
 }
 async function roster(s) {
@@ -138,7 +138,7 @@ onMounted(load)
       <PageList :url="url" ref="list" v-slot="{ rows }" :empty="mine ? '暂无预约记录' : '暂无开放时段'">
         <div class="line" v-for="s in rows" :key="s.id">
           <div>
-            <h3>{{ s.name }} · {{ s.location }}</h3>
+            <h3>{{ s.name }}（{{ s.location }}）</h3>
             <p>
               {{ dateTime(s.startAt) }} 至
               {{ dateTime(s.endAt).slice(s.startAt.slice(0, 10) === s.endAt.slice(0, 10) ? 11 : 0) }}
@@ -180,10 +180,10 @@ onMounted(load)
   </div>
   <dialog ref="dialog" class="detail" aria-label="预约名单">
     <div class="row">
-      <h2>预约名单 · {{ people.length }} 人</h2>
+      <h2>预约名单（{{ people.length }} 人）</h2>
       <button class="plain" aria-label="关闭名单" @click="dialog.close()"><X /></button>
     </div>
-    <p v-if="current">{{ current.name }} · {{ dateTime(current.startAt) }}</p>
+    <p v-if="current">{{ current.name }}，{{ dateTime(current.startAt) }}</p>
     <div v-for="r in people" class="line">
       {{ r.name }} <small>{{ dateTime(r.createdAt) }} 预约</small>
     </div>

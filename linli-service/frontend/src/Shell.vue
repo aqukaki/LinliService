@@ -151,7 +151,7 @@ async function password() {
       </div>
     </div>
     <section v-if="['/profile', '/password'].includes($route.path)" class="panel narrow">
-      <p>{{ u.name }} · {{ roles[u.role] }}　{{ u.buildingName }} {{ u.roomNo }}</p>
+      <p>{{ u.name }}（{{ roles[u.role] }}）　{{ u.buildingName }} {{ u.roomNo }}</p>
       <ProfileTools v-if="['RESIDENT','STAFF'].includes(u.role)"/>
       <form v-if="!u.mustChangePassword" @submit.prevent="save">
         <label>联系电话<input v-model="phone" type="tel" pattern="1[0-9]{10}" required /></label

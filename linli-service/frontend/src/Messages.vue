@@ -28,7 +28,7 @@ const resident = useAuth().user.role === 'RESIDENT'
       <h2>消息中心</h2>
       <div class="actions">
         <RouterLink v-if="eligible" class="btn primary" to="/chat"
-          >邻里私信{{ chat ? ' · ' + chat : '' }}</RouterLink
+          >邻里私信{{ chat ? '（' + chat + ' 条未读）' : '' }}</RouterLink
         ><button @click="read()">全部已读</button>
       </div>
     </div>
@@ -55,7 +55,9 @@ const resident = useAuth().user.role === 'RESIDENT'
       <div class="line" v-for="r in rows" :key="r.id">
         <div>
           <div class="meta">
-            <span class="tag" v-if="!r.readAt">未读</span>{{ r.category }} · {{ dateTime(r.createdAt) }}
+            <span class="tag" v-if="!r.readAt">未读</span>
+            <span v-if="r.category">{{ r.category }}</span>
+            <span>{{ dateTime(r.createdAt) }}</span>
           </div>
           <h3>{{ r.summary }}</h3>
         </div>

@@ -160,7 +160,9 @@ onMounted(() => {
             <span class="tag">{{ types[r.kind] }}</span> {{ r.title }}
           </h3>
           <div class="meta">
-            {{ r.category }} · {{ r.location }} · {{ dateTime(r.happenedAt || r.createdAt) }}
+            <span>{{ r.category }}</span>
+            <span>{{ r.location }}</span>
+            <span>{{ dateTime(r.happenedAt || r.createdAt) }}</span>
           </div>
         </div>
         <div class="actions">
@@ -175,18 +177,18 @@ onMounted(() => {
   <dialog class="detail" ref="dialog" aria-label="邻里信息详情">
     <template v-if="item">
       <div class="row">
-        <span class="tag">{{ types[item.kind] }} · {{ states[item.status] }}</span
+        <span class="tag">{{ types[item.kind] }}，{{ states[item.status] }}</span
         ><button class="plain" aria-label="关闭详情" @click="dialog.close()"><X /></button>
       </div>
       <h2>{{ item.title }}</h2>
-      <p>{{ item.category }} · {{ item.location }} · {{ dateTime(item.happenedAt || item.createdAt) }}</p>
+      <p>{{ item.category }}，{{ item.location }}，{{ dateTime(item.happenedAt || item.createdAt) }}</p>
       <article class="description">{{ item.description }}</article>
       <Photos :key="item.id + ':' + item.version" :path="'/posts/' + item.id" />
       <p v-if="item.reason">处理原因　{{ item.reason }}</p>
-      <p v-if="item.reply">我的申请 · {{ replies[item.reply.status] }}　{{ item.reply.message }}</p>
+      <p v-if="item.reply">我的申请：{{ replies[item.reply.status] }}　{{ item.reply.message }}</p>
       <p v-if="item.phone">对方电话　{{ item.phone }}</p>
       <p v-if="item.status === 'MATCHED'">
-        发布人{{ item.ownerDone ? '已' : '未' }}确认 · 申请人{{ item.partnerDone ? '已' : '未' }}确认
+        发布人{{ item.ownerDone ? '已' : '未' }}确认，申请人{{ item.partnerDone ? '已' : '未' }}确认
       </p>
       <p v-if="item.thanks">感谢留言　{{ item.thanks }}</p>
       <div class="actions">
@@ -240,7 +242,7 @@ onMounted(() => {
         <h3>申请记录</h3>
         <div v-for="r in item.replies" class="line" :key="r.id">
           <div>
-            <strong>{{ r.name }} · {{ replies[r.status] }}</strong>
+            <strong>{{ r.name }}（{{ replies[r.status] }}）</strong>
             <p>{{ r.message }}</p>
           </div>
           <button

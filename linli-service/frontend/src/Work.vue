@@ -87,7 +87,7 @@ async function write(existing = false) {
         kind === 'feedback'
           ? '内容仅本人和社区工作人员可见。'
           : kind === 'visits'
-            ? '受访房屋 · ' + u.buildingName + ' ' + u.roomNo + '　请使用北京时间。'
+            ? '受访房屋：' + u.buildingName + ' ' + u.roomNo + '。请使用北京时间。'
             : null,
       submit: existing ? '保存' : '提交',
       photos: !existing && kind !== 'visits' ? base : null,
@@ -275,16 +275,16 @@ onMounted(() => {
         <h3>活动安排</h3>
         <p>{{ dateTime(detail.startAt) }} 至 {{ dateTime(detail.endAt) }}</p>
         <p>报名截止　{{ dateTime(detail.deadline) }}</p>
-        <p>已报名 {{ detail.enrolled }} / {{ detail.capacity }} 人 · 剩余 {{ detail.remaining }} 个名额</p>
+        <p>已报名 {{ detail.enrolled }} / {{ detail.capacity }} 人，剩余 {{ detail.remaining }} 个名额</p>
         <p v-if="detail.attendance">
           已签到 {{ detail.attendance.checked }} 人<span v-if="detail.attendance.reviews">
-            · 活动评分 {{ Number(detail.attendance.score).toFixed(1) }} / 5</span
+            ，活动评分 {{ Number(detail.attendance.score).toFixed(1) }} / 5</span
           >
         </p>
         <p v-if="detail.checkin">
           已于 {{ dateTime(detail.checkin.checkedAt) }} 签到
           <span v-if="detail.checkin.score">
-            · 我的评价 {{ detail.checkin.score }} 星 {{ detail.checkin.comment }}</span
+            ，我的评价 {{ detail.checkin.score }} 星 {{ detail.checkin.comment }}</span
           >
         </p>
         <button
@@ -326,7 +326,7 @@ onMounted(() => {
         </div>
       </section>
       <section v-if="related" class="related">
-        <h3>{{ kind === 'items' ? '意向列表' : '报名名单' }} · {{ related.total }}</h3>
+        <h3>{{ kind === 'items' ? '意向列表' : '报名名单' }}（{{ related.total }}）</h3>
         <div v-for="r in related.records" class="line">
           <div>
             <strong>{{ r.name }}</strong>　<span class="tag">{{
@@ -364,7 +364,7 @@ onMounted(() => {
         </div>
       </section>
       <section v-if="kind === 'items'">
-        <p>发布者　{{ detail.ownerName }}　·　{{ detail.conditionText }}</p>
+        <p>发布者　{{ detail.ownerName }}　{{ detail.conditionText }}</p>
         <p v-if="detail.reviewNote">审核说明　{{ detail.reviewNote }}</p>
         <p v-if="detail.offlineReason">下架原因　{{ detail.offlineReason }}</p>
         <div class="actions" v-if="staff">
@@ -424,7 +424,7 @@ onMounted(() => {
           居民评价　{{ '★'.repeat(detail.review.score) }} {{ detail.review.comment }}
         </div>
         <section v-if="k === 'repairs' && ['PENDING', 'PROCESSING'].includes(detail.status)">
-          <strong class="late" v-if="detail.overdue">已超时 · </strong>已催办 {{ detail.reminders }} 次
+          <strong class="late" v-if="detail.overdue">已超时，</strong>已催办 {{ detail.reminders }} 次
           <p v-if="!staff">提交满 2 小时可催办，之后每 12 小时可催办一次。</p>
           <button v-if="detail.canRemind" @click="command('remind', '催办')">催办</button>
         </section>
@@ -433,7 +433,7 @@ onMounted(() => {
           <Clock3 />
           <div>
             <strong>{{ step.action === 'REVIEW' ? '评价' : actions[step.action] }}</strong>　<small
-              >{{ dateTime(step.eventTime) }} · {{ step.actorRole === 'STAFF' ? '社区工作人员' : '居民' }}
+              >{{ dateTime(step.eventTime) }}，{{ step.actorRole === 'STAFF' ? '社区工作人员' : '居民' }}
               {{ step.actorId ? '#' + step.actorId : '' }}</small
             >
             <p>{{ step.note }}</p>

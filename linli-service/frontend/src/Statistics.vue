@@ -68,7 +68,7 @@ onMounted(load);
       截至
       {{
         dateTime(report.asOf)
-      }}　·　公告和活动按发布时间，其余业务按首次提交时间统计。
+      }}。公告和活动按发布时间，其余业务按首次提交时间统计。
     </p>
     <div class="metrics">
       <div v-for="[key, name, icon, unit] of cards" class="panel">
@@ -141,7 +141,7 @@ onMounted(load);
         <div class="line">
           居民评分
           <strong
-            >{{ report.efficiency.rating ?? "—" }} / 5 ·
+            >{{ report.efficiency.rating ?? "—" }} / 5，
             {{ report.efficiency.reviews }} 次评价</strong
           >
         </div>
@@ -153,7 +153,7 @@ onMounted(load);
           <div
             v-for="day in [...report.trend].reverse()"
             :key="day.reportDate"
-            :title="day.reportDate + ' · ' + day.amount + ' 单'"
+            :title="day.reportDate + '：' + day.amount + ' 单'"
           >
             {{ day.amount
             }}<i
@@ -202,8 +202,8 @@ onMounted(load);
         <div v-for="f in report.facilities" class="line">
           {{ f.name }}
           <strong
-            >{{ f.booked }} / {{ f.capacity }} ·
-            {{ ((100 * f.booked) / f.capacity).toFixed(1) }}%</strong
+            >{{ f.booked }} / {{ f.capacity }}（
+            {{ ((100 * f.booked) / f.capacity).toFixed(1) }}%）</strong
           >
         </div>
         <p v-if="!report.facilities.length">区间内暂无开放记录</p>

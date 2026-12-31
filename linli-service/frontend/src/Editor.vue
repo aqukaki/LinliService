@@ -58,7 +58,7 @@ async function submit() {
   } catch (err) {
     if (err.status === 409) emit('conflict')
     if (keys.includes(err.field)) {
-      error.value = name(err.field) + ' · ' + err.message
+      error.value = name(err.field) + '：' + err.message
       dialog.value.querySelector('[name="' + err.field + '"]')?.focus()
     } else error.value = err.message
   } finally {

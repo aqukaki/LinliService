@@ -97,7 +97,7 @@ async function open(action, r = {}) {
       const info = await send(base)
       if (info.role === 'RESIDENT')
         options.houseId = Object.fromEntries(
-          (await send('/public/houses')).map((h) => [h.id, h.buildingName + ' · ' + h.roomNo]),
+          (await send('/public/houses')).map((h) => [h.id, h.buildingName + ' ' + h.roomNo + ' 室']),
         )
       Object.assign(config, {
         title: '维护资料',
@@ -113,7 +113,7 @@ async function open(action, r = {}) {
       Object.assign(config, {
         url: base + '/review',
         title: pass ? '核对并启用' : '驳回登记',
-        hint: [info.name, info.phone, info.buildingName, info.roomNo].join(' · '),
+        hint: info.name + '，' + info.phone + '，' + info.buildingName + ' ' + info.roomNo,
         fields: pass ? '' : 'note',
         fixed: { ...fixed, decision: pass ? 'APPROVE' : 'REJECT' },
       })
@@ -123,7 +123,7 @@ async function open(action, r = {}) {
         url: base + '/' + action,
         title: { role: '变更角色', enable: '启用账号', disable: '停用账号' }[action],
         fields: action === 'role' ? 'role' : action === 'disable' ? 'reason' : '',
-        hint: r.name + ' · ' + roles[r.role] + '。变更后需重新登录。',
+        hint: r.name + '（' + roles[r.role] + '）。变更后需重新登录。',
       })
     edit.value = config
   } catch (e) {
@@ -137,13 +137,13 @@ async function open(action, r = {}) {
   </div>
   <section v-if="kind === 'users'" class="panel callback-panel" style="margin-bottom: 16px">
     <div class="row">
-      <h3>密码找回 · {{ callbacks.length }} 项待回电</h3>
+      <h3>密码找回（{{ callbacks.length }} 项待回电）</h3>
       <button @click="refreshCalls">刷新回电</button>
     </div>
     <div class="line" v-for="r in callbacks" :key="r.id">
       <div>
-        {{ r.name }}（{{ r.username }}） · {{ r.phone }}
-        <p>{{ dateTime(r.requestedAt) }} · 仅回拨登记号码，核实身份后再签发</p>
+        {{ r.name }}（{{ r.username }}），{{ r.phone }}
+        <p>{{ dateTime(r.requestedAt) }}，仅回拨登记号码，核实身份后再签发</p>
       </div>
       <div class="actions">
         <button @click="closeCall(r.id)">结束回电</button
@@ -179,8 +179,10 @@ async function open(action, r = {}) {
             {{ r.name }}　<span class="tag" :class="r.status">{{ label(kind, r.status) }}</span>
           </h3>
           <div class="meta">
-            <span>{{ roles[r.role] }}</span>#{{ r.id }} · {{ r.username }} · {{ r.phone }}
-            {{ r.buildingName }} {{ r.roomNo }}
+            <span>{{ roles[r.role] }} #{{ r.id }}</span>
+            <span>{{ r.username }}</span>
+            <span>{{ r.phone }}</span>
+            <span>{{ r.buildingName }} {{ r.roomNo }}</span>
           </div>
         </div>
         <div class="actions">
@@ -206,7 +208,7 @@ async function open(action, r = {}) {
       <template v-else-if="kind === 'events'"
         ><div>
           <strong
-            >{{ r.actorName }} · {{ actions[r.action] || r.action }} {{ names[r.targetType] }} #{{
+            >{{ r.actorName }} {{ actions[r.action] || r.action }} {{ names[r.targetType] }} #{{
               r.targetId
             }}</strong
           >
@@ -216,12 +218,12 @@ async function open(action, r = {}) {
       >
       <template v-else
         ><div>
-          <strong>{{ r.name || r.buildingName + ' · ' + r.roomNo }}</strong>　<span
+          <strong>{{ r.name || r.buildingName + ' ' + r.roomNo }}</strong>　<span
             class="tag"
             :class="{ DISABLED: !r.enabled }"
             >{{ r.enabled ? '已启用' : '已停用' }}</span
           >
-          <div class="meta">#{{ r.id }} · {{ groups[r.groupCode] }} {{ r.code }}</div>
+          <div class="meta">#{{ r.id }}，{{ groups[r.groupCode] }} {{ r.code }}</div>
         </div>
         <div class="actions">
           <button @click="open('edit', r)">编辑</button

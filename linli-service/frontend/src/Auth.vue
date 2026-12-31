@@ -128,7 +128,7 @@ async function submit() {
               <label
                 >房屋<select required v-model="form.houseId">
                   <option v-for="h in houses" :value="h.id">
-                    {{ h.buildingName }} · {{ h.roomNo }} 室
+                    {{ h.buildingName }} {{ h.roomNo }} 室
                   </option>
                 </select></label
               >

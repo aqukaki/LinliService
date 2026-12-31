@@ -15,7 +15,7 @@ async function load() {
 function review(r, pass) {
   edit.value = {
     title: pass ? '通过姓名认证' : '驳回姓名申请',
-    hint: r.username + ' · ' + r.originalName + ' → ' + r.requestedName,
+    hint: r.username + '：' + r.originalName + ' → ' + r.requestedName,
     url: '/admin/name-requests/' + r.id,
     fields: pass ? '' : 'reason',
     custom: { reason: ['驳回原因', 'textarea', 300] },
@@ -32,13 +32,13 @@ onMounted(load)
 <template>
   <section class="panel name-queue">
     <div class="row">
-      <h3>姓名审核 · {{ rows.length }} 项待处理</h3>
+      <h3>姓名审核（{{ rows.length }} 项待处理）</h3>
       <button @click="load">刷新申请</button>
     </div>
     <div class="line" v-for="r in rows" :key="r.id">
       <div>
         {{ r.originalName }} → <strong>{{ r.requestedName }}</strong>
-        <p>{{ r.username }} · #{{ r.userId }}</p>
+        <p>{{ r.username }} #{{ r.userId }}</p>
       </div>
       <div class="actions">
         <button @click="review(r, false)">驳回申请</button

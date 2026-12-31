@@ -10,6 +10,7 @@ import {
   Check,
   PencilLine,
   ShieldCheck,
+  Smile,
   Trash2,
   Users,
   UserPlus,
@@ -64,6 +65,43 @@ const emptyText = computed(() => {
 })
 const isOwner = computed(
   () => peer.value?.kind === 'group' && String(peer.value.ownerId) === String(me.id),
+)
+const emojiOpen = ref(false),
+  emojiBox = ref(),
+  emojiTab = ref('常用')
+const emojiGroups = [
+  {
+    name: '常用',
+    items: ['😀', '😂', '🥰', '😍', '😊', '🤔', '😅', '😭', '😡', '👍', '👏', '🙏', '❤️', '🎉', '🌹', '☕'],
+  },
+  {
+    name: '笑脸',
+    items: [
+      '😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '🙃', '😉', '😊', '😇', '🥰', '😍', '🤩',
+      '😘', '😋', '😛', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🥳', '😏', '😒', '😞', '😔', '😟', '😕',
+      '😣', '😖', '😫', '😩', '🥺', '😢', '😭', '😤', '😠', '😡', '🤯', '😳', '🥵', '🥶', '😱', '😨',
+      '😰', '😥', '😓', '🤗', '🤔', '🤭', '🤫', '😶', '😐', '😑', '😬', '🙄', '😮', '😲', '🥱', '😴',
+      '🤤', '😪', '😵', '🤢', '🤮', '🤧', '😷', '🤒', '🤕', '🤑', '🤠', '😈', '👿', '👻', '💀', '🤖',
+    ],
+  },
+  {
+    name: '手势',
+    items: [
+      '👍', '👎', '👌', '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', '👇', '☝️', '👋', '🤚', '✋',
+      '🤝', '🙏', '👏', '🙌', '👐', '💪', '❤️', '🧡', '💛', '💚', '💙', '💜', '🤍', '💔', '💕', '💖',
+      '✨', '🎉', '🎊', '🌹', '🌸', '🌺', '🌻', '🍀',
+    ],
+  },
+  {
+    name: '颜文字',
+    items: [
+      '(＾▽＾)', '(≧▽≦)', '(￣▽￣)', '(๑•̀ㅂ•́)و✧', '(づ｡◕‿‿◕｡)づ', '(｡•́︿•̀｡)', '(╥﹏╥)',
+      '(；´д｀)', '(°ロ°)', '(ง •̀_•́)ง', '(ノ◕ヮ◕)ノ*:･ﾟ✧', '(╯°□°）╯︵ ┻━┻',
+    ],
+  },
+]
+const emojiItems = computed(
+  () => emojiGroups.find((g) => g.name === emojiTab.value)?.items || [],
 )
 const typing = ref(false),
   loading = ref(false)
@@ -127,6 +165,7 @@ function back() {
   signal('stop')
   typing.value = false
   loading.value = false
+  emojiOpen.value = false
   ++threadSeq
   peer.value = null
   rows.value = []
@@ -250,6 +289,7 @@ async function submit() {
     attempts.set(key, attempt)
   }
   busy.value = true
+  emojiOpen.value = false
   signal('stop')
   try {
     await send(peer.value.kind === 'group' ? '/chat/groups/' + peer.value.id : '/chat/' + peer.value.id, attempt)
@@ -271,6 +311,29 @@ function key(e) {
     e.preventDefault()
     submit()
   }
+}
+function insertEmoji(text) {
+  if (!peer.value) return
+  const key = keyOf(peer.value),
+    current = drafts.value[key] || '',
+    el = input.value,
+    start = el?.selectionStart ?? current.length,
+    end = el?.selectionEnd ?? current.length,
+    next = current.slice(0, start) + text + current.slice(end)
+  if (next.length > 1000) {
+    warn('单条消息最多 1000 个字符')
+    return
+  }
+  drafts.value[key] = next
+  const caret = start + text.length
+  nextTick(() => {
+    input.value?.focus()
+    input.value?.setSelectionRange(caret, caret)
+  })
+  if (next.trim()) signal('start')
+}
+function away(e) {
+  if (emojiOpen.value && emojiBox.value && !emojiBox.value.contains(e.target)) emojiOpen.value = false
 }
 const createDialog = ref(),
   createName = ref(''),
@@ -407,6 +470,7 @@ onMounted(() => {
   window.addEventListener('focus', resume)
   document.addEventListener('visibilitychange', resume)
   window.addEventListener('pointerdown', active)
+  window.addEventListener('pointerdown', away)
   window.addEventListener('keydown', active)
 })
 onUnmounted(() => {
@@ -417,6 +481,7 @@ onUnmounted(() => {
   window.removeEventListener('focus', resume)
   document.removeEventListener('visibilitychange', resume)
   window.removeEventListener('pointerdown', active)
+  window.removeEventListener('pointerdown', away)
   window.removeEventListener('keydown', active)
 })
 </script>
@@ -479,9 +544,9 @@ onUnmounted(() => {
             <span v-else class="face" :class="p.role">{{ p.name.slice(0, 1) }}</span>
             <span class="person-text"
               ><strong v-if="p.kind === 'group'"
-                >{{ p.name }} <small>社群 · {{ p.memberCount }} 人</small></strong
+                >{{ p.name }} <small>社群 {{ p.memberCount }} 人</small></strong
               ><strong v-else
-                >{{ p.name }} <small>{{ label(p) }} · {{ p.id }}</small></strong
+                >{{ p.name }} <small>{{ label(p) }} #{{ p.id }}</small></strong
               ><small v-if="drafts[keyOf(p)]?.trim() && !same(peer, p)" class="draft"
                 ><PencilLine /> 草稿</small
               >
@@ -513,7 +578,7 @@ onUnmounted(() => {
           <span class="face group">群</span>
           <div>
             <h3>{{ peer.name }}</h3>
-            <small>社群 · {{ peer.memberCount }} 人</small>
+            <small>社群 {{ peer.memberCount }} 人</small>
           </div>
           <button class="plain dm-members" aria-label="社群成员" title="社群成员" @click="openMembers">
             <Users />
@@ -530,7 +595,7 @@ onUnmounted(() => {
           <div>
             <h3>{{ peer.name }}</h3>
             <small v-if="typing" class="writing" role="status">对方正在输入<i></i><i></i><i></i></small>
-            <small v-else>{{ label(peer) }} · {{ peer.id }}</small>
+            <small v-else>{{ label(peer) }} #{{ peer.id }}</small>
           </div>
           <button
             v-if="rows.length"
@@ -609,7 +674,12 @@ onUnmounted(() => {
         </div>
       </div>
       <button class="jump" v-if="pending" @click="bottom"><ArrowDown />新消息</button>
-      <form class="dm-send" @submit.prevent="submit">
+      <form
+        ref="emojiBox"
+        class="dm-send"
+        @submit.prevent="submit"
+        @keydown.esc="emojiOpen = false"
+      >
         <textarea
           ref="input"
           v-model="drafts[keyOf(peer)]"
@@ -621,13 +691,51 @@ onUnmounted(() => {
           maxlength="1000"
           @keydown="key"
         ></textarea>
-        <div class="row">
+        <div class="dm-toolbar">
+          <button
+            type="button"
+            class="plain dm-emoji-toggle"
+            :disabled="busy"
+            :aria-expanded="emojiOpen"
+            aria-label="表情"
+            title="表情"
+            @click="emojiOpen = !emojiOpen"
+          >
+            <Smile />
+          </button>
           <small
-            >{{ drafts[keyOf(peer)]?.length || 0 }} / 1000 <span> · Shift + Enter 换行</span></small
+            >{{ drafts[keyOf(peer)]?.length || 0 }} / 1000<span>，Shift + Enter 换行</span></small
           >
           <button class="primary" :disabled="busy || !drafts[keyOf(peer)]?.trim()">
             <Send />{{ busy ? '发送中' : '发送' }}
           </button>
+        </div>
+        <div v-if="emojiOpen" class="dm-emoji-panel" role="group" aria-label="选择表情">
+          <div class="dm-emoji-tabs">
+            <button
+              v-for="g in emojiGroups"
+              :key="g.name"
+              type="button"
+              :aria-pressed="emojiTab === g.name"
+              @click="emojiTab = g.name"
+            >
+              {{ g.name }}
+            </button>
+          </div>
+          <div class="dm-emoji-grid" :class="{ text: emojiTab === '颜文字' }">
+            <button
+              v-for="item in emojiItems"
+              :key="item"
+              type="button"
+              :class="{ text: emojiTab === '颜文字' }"
+              :aria-label="'插入 ' + item"
+              :title="item"
+              @mousedown.prevent
+              @click="insertEmoji(item)"
+            >
+              {{ item }}
+            </button>
+          </div>
         </div>
       </form>
     </section>
@@ -668,7 +776,7 @@ onUnmounted(() => {
             @click="toggle(createSelected, p)"
           >
             <span class="face" :class="p.role">{{ p.name.slice(0, 1) }}</span>
-            <span>{{ p.name }} <small>{{ label(p) }} · {{ p.id }}</small></span>
+            <span>{{ p.name }} <small>{{ label(p) }} #{{ p.id }}</small></span>
           </button>
           <p v-if="!createResults.length" class="empty">输入姓名关键词搜索可邀请的居民或社工</p>
         </div>
@@ -688,7 +796,7 @@ onUnmounted(() => {
     @close="resetInvite"
   >
     <div class="row">
-      <h3 id="members-title">{{ peer?.name }} · 成员</h3>
+      <h3 id="members-title">{{ peer?.name }}的成员</h3>
       <button type="button" class="plain" aria-label="关闭社群成员" @click="membersDialog.close()"><X /></button>
     </div>
     <p v-if="memberLoading && !memberInfo?.members?.length" class="empty">正在加载成员…</p>
@@ -699,7 +807,7 @@ onUnmounted(() => {
         <span
           >{{ m.name }}
           <small
-            >{{ label(m) }}<template v-if="String(m.id) === String(memberInfo?.ownerId)"> · 群主</template></small
+            >{{ label(m) }}<template v-if="String(m.id) === String(memberInfo?.ownerId)">（群主）</template></small
           ></span
         >
       </li>
@@ -729,7 +837,7 @@ onUnmounted(() => {
           @click="toggle(inviteSelected, p)"
         >
           <span class="face" :class="p.role">{{ p.name.slice(0, 1) }}</span>
-          <span>{{ p.name }} <small>{{ label(p) }} · {{ p.id }}</small></span>
+          <span>{{ p.name }} <small>{{ label(p) }} #{{ p.id }}</small></span>
         </button>
         <p v-if="!inviteCandidates.length" class="empty">没有可邀请的成员</p>
       </div>
@@ -1170,6 +1278,7 @@ onUnmounted(() => {
   height: 16px;
 }
 .dm-send {
+  position: relative;
   padding: 12px 18px;
   gap: 8px;
   border-top: 1px solid var(--line);
@@ -1180,6 +1289,83 @@ onUnmounted(() => {
   height: 4rem;
   padding: 6px;
   border: none;
+}
+.dm-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dm-toolbar small {
+  margin-right: auto;
+}
+.dm-emoji-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+.dm-emoji-toggle[aria-expanded='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.dm-emoji-panel {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: calc(100% + 8px);
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  box-shadow: var(--shade-lift);
+}
+.dm-emoji-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dm-emoji-tabs button {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  font-size: 0.86rem;
+}
+.dm-emoji-tabs button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+.dm-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 2px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+.dm-emoji-grid.text {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+.dm-emoji-grid button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 4px;
+  border: none;
+  background: none;
+  border-radius: var(--r-sm);
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--ink);
+}
+.dm-emoji-grid button.text {
+  padding: 4px 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .jump {
   position: absolute;
@@ -1206,6 +1392,10 @@ onUnmounted(() => {
   .dm-heading,
   .dm-log {
     padding: 10px;
+  }
+  .dm-emoji-panel {
+    left: 10px;
+    right: 10px;
   }
   .dm-heading {
     gap: 6px;
