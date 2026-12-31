@@ -270,6 +270,9 @@ html.senior .bar {
   html.senior .bar :is(nav a, .bell, .identity) {
     min-height: 54px;
   }
+  html.senior #app > .rail-toggle[aria-expanded="true"] {
+    top: 24px;
+  }
 }
 html.senior .bar nav {
   margin-left: 0;
